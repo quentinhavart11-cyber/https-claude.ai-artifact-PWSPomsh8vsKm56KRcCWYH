@@ -677,19 +677,19 @@ const up=e=>{if(state==="select"&&selDrag&&selDrag.id===e.pointerId){const dx=e.
 addEventListener("keydown",e=>{const k=e.key.toLowerCase();K[k]=true;if(k=="escape"){if(state=="play")state="pause";else if(state=="pause")state="play";else if(state=="worlds"||state=="shop"||state=="settings"||state=="select"||state=="profile"||state=="duelend")state="menu";return}if(k=="enter"&&state=="menu"){state="select";return}if(k=="enter"&&state=="over"){state="menu";return}if(k=="enter"&&state=="chest"){if(chestOpened)continueAfterChest();else openSecretChest();return}if(k==" ")eveil();if(k=="shift"||k=="e")gadget();if(k=="f"&&state=="play"&&P.am>=1){if(netRole==="guest"){netInput.fire=P.fa;}else{const t=nearest();P.am--;attack(t?Math.atan2(t.y-P.y,t.x-P.x):P.fa)}}});addEventListener("keyup",e=>K[e.key.toLowerCase()]=false);
 // --- Coop en ligne : simulation autoritaire sur l'hôte, invité contrôlé via WebRTC (Trystero, sans serveur) ---
 const mpPanel=document.getElementById("mp-panel"),mpStatus=document.getElementById("mp-status"),mpCode=document.getElementById("mp-code");
-const MP_VERSION=7,MP_APP_ID="eveil-des-ombres",MP_STRATS=["nostr","mqtt","torrent"];let MP_STRAT="";
+const MP_VERSION=8,MP_APP_ID="eveil-des-ombres",MP_STRATS=["nostr","mqtt","torrent"];let MP_STRAT="";
 const MP_ICE={iceServers:[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun1.l.google.com:19302"},{urls:"stun:stun.cloudflare.com:3478"},{urls:["turn:openrelay.metered.ca:80","turn:openrelay.metered.ca:443","turn:openrelay.metered.ca:443?transport=tcp"],username:"openrelayproject",credential:"openrelayproject"}],iceCandidatePoolSize:4};
 const MP_LIB_URLS={nostr:["https://cdn.jsdelivr.net/npm/trystero@0.21.6/nostr/+esm","https://esm.sh/trystero@0.21.6/nostr"],mqtt:["https://cdn.jsdelivr.net/npm/trystero@0.21.6/mqtt/+esm","https://esm.sh/trystero@0.21.6/mqtt"],torrent:["https://cdn.jsdelivr.net/npm/trystero@0.21.6/torrent/+esm","https://esm.sh/trystero@0.21.6/torrent","https://unpkg.com/trystero@0.21.6/src/torrent.js"]};
-let MPMod=null,mpLibPromise=null,mpRoom=null,mpSend=null,mpConnected=false,mpLobbyTimer=0,remoteInfo=null;
+let MP_MODS={},mpLibPromise=null,mpRoom=null,mpSend=null,mpConnected=false,mpLobbyTimer=0,remoteInfo=null,mpRooms=[];
 function mpResetUI(){for(const id of ["mp-copy","mp-launch","mp-disconnect"])document.getElementById(id).style.display="none";}
 function mpFail(msg){mpStatus.textContent=msg;}
 function mpClose(){mpPanel.style.display="none";mpUpdateLobby();}
 function netSend(data){if(!mpSend||!mpConnected)return false;try{mpSend(data).catch(()=>{});return true;}catch(_){return false;}}
 function mpLoadLib(){
- if(MPMod)return Promise.resolve(MPMod);
+ if(Object.keys(MP_MODS).length)return Promise.resolve(MP_MODS);
  if(!mpLibPromise){
-  mpFail("Chargement du service de connexion…");
-  mpLibPromise=(async()=>{let last=null;for(const st of MP_STRATS){for(const url of MP_LIB_URLS[st]){try{const m=await import(url);if(m&&m.joinRoom){MPMod=m;MP_STRAT=st;return m;}}catch(e){last=e;}}}throw last||new Error("librairie réseau introuvable");})();
+  mpFail("Chargement des services de connexion…");
+  mpLibPromise=Promise.all(MP_STRATS.map(async st=>{for(const url of MP_LIB_URLS[st]){try{const m=await import(url);if(m&&m.joinRoom){MP_MODS[st]=m;return;}}catch(e){}}})).then(()=>{if(!Object.keys(MP_MODS).length)throw new Error("aucune librairie réseau disponible");return MP_MODS;});
   mpLibPromise.catch(()=>{mpLibPromise=null;});
  }
  return mpLibPromise;
@@ -697,7 +697,8 @@ function mpLoadLib(){
 function mpStopLobby(){if(mpLobbyTimer){clearInterval(mpLobbyTimer);mpLobbyTimer=0;}}
 function mpCleanup(){
  mpStopLobby();
- if(mpRoom){try{mpRoom.leave()}catch(_){}}
+ for(const r of mpRooms){try{r.room.leave()}catch(_){}}
+ mpRooms=[];
  mpRoom=null;mpSend=null;mpConnected=false;remoteHero=null;remoteInfo=null;
  netRole="off";netReady=false;netCode="";netInput={mx:0,my:0,fire:null,hero:0};
  netLast=0;netSnapshotAt=0;netLastInputAt=0;
@@ -738,11 +739,16 @@ function mpGuestConnected(){
  mpSendMeta();
 }
 function mpMakeRoom(code,role){
- try{mpRoom=MPMod.joinRoom({appId:MP_APP_ID,rtcConfig:MP_ICE},"v"+MP_VERSION+"-"+(MP_STRAT||"x")+"-"+code);}
- catch(err){mpFail("Impossible d'ouvrir la salle : "+(err&&err.message||"erreur"));mpRoom=null;return;}
- const [send,recv]=mpRoom.makeAction("g");
- mpSend=send;
- recv(d=>{
+ const sts=Object.keys(MP_MODS);
+ if(!sts.length){mpFail("Aucun service de connexion disponible. Vérifie ta connexion Internet puis réessaie.");return;}
+ mpFail("Connexion via "+sts.length+" réseaux en même temps…");
+ for(const st of sts){
+  let room=null;
+  try{room=MP_MODS[st].joinRoom({appId:MP_APP_ID,rtcConfig:MP_ICE},"v"+MP_VERSION+"-"+st+"-"+code);}catch(_){continue;}
+  const [send,recv]=room.makeAction("g");
+  mpRooms.push({st,room});
+  recv(d=>{
+   if(mpRoom&&mpRoom!==room)return;
   if(!d||typeof d!=="object")return;
   if(d.type==="hello"){
    if(d.version!==MP_VERSION){mpFail("Versions différentes du jeu : les deux joueurs doivent ouvrir le même fichier.");mpCleanup();return;}
@@ -782,8 +788,11 @@ function mpMakeRoom(code,role){
    if(d.world)world=d.world;if(d.selectedWorld!==undefined)selectedWorld=d.selectedWorld;
   }
  });
- mpRoom.onPeerJoin(()=>{
-  mpConnected=true;mpJoinT=0;
+ room.onPeerJoin(()=>{
+  if(mpConnected){try{room.leave()}catch(_){}return;}
+  mpConnected=true;mpJoinT=0;mpRoom=room;mpSend=send;MP_STRAT=st;
+  mpRooms.forEach(r=>{if(r.room!==room){try{r.room.leave()}catch(_){}}});
+  mpRooms=mpRooms.filter(r=>r.room===room);
   if(role==="host"){
    netLastInputAt=performance.now();
    mpFail("Ami connecté ! Attends qu'il choisisse son héros, puis appuie sur LANCER LA COOPÉRATION.");
@@ -792,7 +801,8 @@ function mpMakeRoom(code,role){
   mpSendMeta();
   mpUpdateLobby();
  });
- mpRoom.onPeerLeave(()=>{
+ room.onPeerLeave(()=>{
+  if(mpRoom!==room)return;
   mpConnected=false;
   if(role==="host"){
    remoteHero=null;remoteInfo=null;netInput.mx=netInput.my=0;netInput.fire=null;
@@ -805,13 +815,15 @@ function mpMakeRoom(code,role){
   }
   mpUpdateLobby();
  });
+ }
+ if(!mpRooms.length)mpFail("Impossible d'ouvrir la salle : aucun réseau disponible. Réessaie.");
 }
 async function mpStartHost(){
  try{await mpLoadLib();}catch(_){mpFail("Service de connexion introuvable. Vérifie ta connexion Internet puis réessaie.");return;}
  if(netRole==="host"){mpFail("Salle déjà ouverte : partage le code.");return;}
  mpCleanup();mpResetUI();netRole="host";mpCode.textContent="";mpFail("Ouverture de la salle…");mpNewCode();
  mpMakeRoom(netCode,"host");
- if(!mpRoom){netRole="off";return;}
+ if(!mpRooms.length){netRole="off";return;}
  mpCode.textContent=netCode;
  for(const id of ["mp-copy","mp-launch","mp-disconnect"])document.getElementById(id).style.display="block";
  mpFail("Salle en ligne ✓ Copie le code, envoie-le à ton ami et reste sur cet écran.");
@@ -826,6 +838,7 @@ async function mpJoin(){
  mpFail("Connexion à la salle…");
  document.getElementById("mp-disconnect").style.display="block";
  mpMakeRoom(netCode,"guest");
+ if(!mpRooms.length){netRole="off";return;}
  mpJoinT=performance.now();
  if(!mpLobbyTimer)mpLobbyTimer=setInterval(mpUpdateLobby,400);
  mpUpdateLobby();
@@ -881,4 +894,4 @@ try{const hh=localStorage.getItem("eoHero");if(hh!==null&&+hh>=0&&+hh<CHS.length
 const gate=document.getElementById("profile-gate"),nameInput=document.getElementById("nickname"),confirmBtn=document.getElementById("profile-confirm");if(!playerName){gate.style.display="flex";}else{gate.style.display="none";}confirmBtn.addEventListener("click",()=>{const n=(nameInput.value||"").trim();if(!/^[A-Za-z0-9_]{3,16}$/.test(n)){nameInput.setCustomValidity("3 à 16 caractères, lettres, chiffres et underscore uniquement.");nameInput.reportValidity();return;}playerName=n;try{localStorage.setItem("eoName",n);}catch(_){}gate.style.display="none";});nameInput.addEventListener("input",()=>nameInput.setCustomValidity(""));reset();state="menu";let last=performance.now();
 try{draw()}catch(err){safeError=String(err&&err.message||err);console.error("Initial render failed",err);const box=document.getElementById("boot-error"),msg=document.getElementById("boot-msg");if(box&&msg){box.style.display="block";msg.textContent=safeError;}}
 (function loop(t){const dt=Math.min(.04,Math.max(0,(t-last)/1000));last=t;try{if(!safeError){if(freeze>0){freeze-=dt;upd(dt*.12)}else upd(dt);if(state==="play"||state==="pause"||state==="reward"||state==="transition"){autosaveTimer+=dt;if(autosaveTimer>=8){autosaveTimer=0;saveCheckpoint();saveStats();}}draw();}}catch(err){console.error("Game safe recovery",err);safeError=String(err&&err.message||err);state="pause";try{g.setTransform(DPR,0,0,DPR,0,0);g.fillStyle="#050713";g.fillRect(0,0,W,H);panel(W*.08,H*.22,W*.84,H*.55,"#ffb65c");textGlow("PAUSE DE SÉCURITÉ",W/2,H*.34,Math.min(27,W*.08),"#ffb65c");g.fillStyle="#e4e9ff";g.font="14px system-ui";g.textAlign="center";g.fillText("La partie est conservée. Recharge seulement si nécessaire.",W/2,H*.44);g.fillText("Erreur : "+safeError.slice(0,90),W/2,H*.51);buttonRect(W*.18,H*.59,W*.64,52,"REPRENDRE","#78d8ff");}catch(_){}}requestAnimationFrame(loop)})(last);
-</script><script>if("serviceWorker" in navigator){try{navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(_){}}</script><div id="game-version" style="position:fixed;bottom:5px;right:9px;color:#525e83;font:700 10px system-ui;letter-spacing:1px;z-index:120;pointer-events:none;text-shadow:0 1px 2px #000">ANNEXE · V8</div></body></html>
+</script><script>if("serviceWorker" in navigator){try{navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(_){}}</script><div id="game-version" style="position:fixed;bottom:5px;right:9px;color:#525e83;font:700 10px system-ui;letter-spacing:1px;z-index:120;pointer-events:none;text-shadow:0 1px 2px #000">ANNEXE · V9</div></body></html>
