@@ -327,9 +327,9 @@ function spDmg(){return 1+(spAlloc[CH][0]||0)*.04}
 function spHp(){return 1+(spAlloc[CH][1]||0)*.05}
 function spSpd(){return (spAlloc[CH][2]||0)*.02}
 function spCd(){return (spAlloc[CH][3]||0)*.02}
-function spTotal(){return (acctLevel()-1)*2}
-function spUsed(){let u=spAlloc[CH].reduce((a,b)=>a+(b||0),0);const p=spPwr[CH]||0;if(p>0)u+=8+(p-1)*4;return u}
-function spFree(){return Math.max(0,spTotal()-spUsed())}
+function spTotal(k){k=(k===undefined)?CH:k;return (heroLevel(k)-1)*2}
+function spUsed(k){k=(k===undefined)?CH:k;let u=spAlloc[k].reduce((a,b)=>a+(b||0),0);const p=spPwr[k]||0;if(p>0)u+=8+(p-1)*4;return u}
+function spFree(k){k=(k===undefined)?CH:k;return Math.max(0,spTotal(k)-spUsed(k))}
 function saveSP(){try{EOLS.setItem("eoSpAlloc",JSON.stringify(spAlloc));EOLS.setItem("eoSpPwr",JSON.stringify(spPwr))}catch(_){}}
 const REWARDS=[{name:"Poutine en roue libre",desc:"+15% dégâts · ça part en offensive",type:"damage",value:.15,color:"#ff7894"},{name:"Réforme express",desc:"+12% vitesse · on accélère le mouvement",type:"speed",value:.12,color:"#78d8ff"},{name:"La France de Teddy Riner",desc:"+20 PV maximum et soin · solide comme un champion",type:"maxhp",value:20,color:"#8effbb"},{name:"Dividende de la Bourse",desc:"+25 pièces · rendement garanti en pièces fictives",type:"coins",value:25,color:"#ffd166"},{name:"L’IA fait les heures sup’",desc:"Recharge gadget 20% plus vite",type:"cooldown",value:.2,color:"#bd8aff"}];
 const claimed=(i)=>secretBoostClaims.includes(i),secretDamageBonus=()=>((claimed(0)?0.06:0)+(claimed(5)?0.07:0)+(claimed(9)?0.10:0)),secretSpeedBonus=()=>((claimed(1)?0.05:0)+(claimed(8)?0.07:0)),secretHPBonus=()=>((claimed(2)?15:0)+(claimed(7)?20:0)+(claimed(9)?25:0)),secretCooldownBonus=()=>((claimed(3)?0.05:0)+(claimed(4)?0.05:0)),secretGadgetBonus=()=>claimed(3)?0.05:0,secretAwakeningBonus=()=>claimed(4)?0.05:0,secretAttackReloadBonus=()=>claimed(6)?0.10:0;
@@ -350,7 +350,7 @@ function saveStats(){try{EOLS.setItem("eoStats",JSON.stringify(stats))}catch(_){
 let acctXpTotal=0;try{acctXpTotal=+EOLS.getItem("eoAcctXp")||0}catch(_){acctXpTotal=0}
 function xpCum(l){let t=0;for(let i=1;i<l;i++)t+=need(i);return t}
 let heroXp=[0,0,0,0,0,0];try{const _hx=JSON.parse(EOLS.getItem("eoHeroXp")||"null");if(Array.isArray(_hx))heroXp=_hx.map(v=>Math.max(0,Number(v)||0)).slice(0,6);while(heroXp.length<6)heroXp.push(0)}catch(_){}
-try{if(!EOLS.getItem("eoHeroXp")&&acctXpTotal>0){heroXp=heroXp.map(()=>acctXpTotal);EOLS.setItem("eoHeroXp",JSON.stringify(heroXp))}}catch(_){}
+try{let _ch=0;try{const _eh=EOLS.getItem("eoHero");if(_eh!==null&&+_eh>=0&&+_eh<CHS.length)_ch=+_eh}catch(_){}if(!EOLS.getItem("eoHeroXp")&&acctXpTotal>0){heroXp=heroXp.map((v,i)=>i===_ch?acctXpTotal:0);EOLS.setItem("eoHeroXp",JSON.stringify(heroXp))}if(!EOLS.getItem("eoHeroXpV2")){if(heroXp.every(v=>v===heroXp[0]&&v>0)){heroXp=heroXp.map((v,i)=>i===_ch?v:0);EOLS.setItem("eoHeroXp",JSON.stringify(heroXp))}EOLS.setItem("eoHeroXpV2","1")}}catch(_){}
 function heroLevel(k){let l=1,x=heroXp[k]||0;while(l<150&&x-xpCum(l)>=need(l))l++;return l}
 function acctLevel(){return heroLevel(CH)}
 function rmDmg(){return (10+(remoteHero&&remoteHero.lvl||1)*2.4)*((CHS[remoteHero&&remoteHero.k||0]||{}).dm||1)}
@@ -737,7 +737,7 @@ function shopItems(){const hc=["#ff7995","#7be0ff","#c08aff","#9d7bff"][CH],hw=[
  return L.map((a,i)=>({id:i,name:a[0],kind:a[1],cost:a[2],qty:a[3],tag:a[4],wi:a[6]||0,desc:a[5]||(a[1]==="heal"?`${a[3]} soin${a[3]>1?"s":""} de 45% des PV · en réserve`:`+${35*a[3]} énergie d’éveil · en réserve`),color:col[a[1]],sec:sec[a[1]],feat:i===4}))}
 let arScroll=0,arPtr=null,arMoved=false,arVel=0,arHits=[];
 function arGeom(){const top=118,bottom=H-64;return{top,bottom,viewH:Math.max(120,bottom-top)}}
-function arTotal(){return 46+WCAT[CH].length*78+16+44+SKP.length*68+20+408}
+function arTotal(){return 206+46+WCAT[CH].length*78+16+44+SKP.length*68+20+408}
 function arMenu(){
  const G=arGeom(),pad=14;
  if(!arPtr){arScroll+=arVel;arVel*=.92;if(Math.abs(arVel)<.1)arVel=0}
@@ -748,8 +748,11 @@ function arMenu(){
  roundedPath(pad,62,W-pad*2,42,12);g.fillStyle="rgba(157,123,255,.10)";g.fill();g.lineWidth=1.5;g.strokeStyle="rgba(157,123,255,.4)";g.stroke();avatar(pad+26,83,15,CH);
  g.textAlign="left";g.textBaseline="middle";g.fillStyle="#fff";g.font="800 13px system-ui";g.fillText(CHS[CH].nm.toUpperCase(),pad+52,74);
  g.fillStyle="#b9a6ff";g.font="700 10px system-ui";g.fillText("NIV. "+acctLevel()+" · ARME : "+armDef().nm.toUpperCase()+" · COMPÉTENCES "+skActive()+"/3 · "+spFree()+" PC",pad+52,93);
- g.save();g.beginPath();g.rect(0,G.top,W,G.viewH);g.clip();arHits=[];
+ g.save();g.beginPath();g.rect(0,G.top,W,G.viewH);g.clip();g.translate(0,-arScroll);arHits=[];
  let y=6;const hdr=(t,c)=>{g.textAlign="left";g.font="800 14px system-ui";const tw=g.measureText(t).width;g.fillStyle=c;g.fillText(t,pad+2,G.top+y+14);g.fillStyle=c+"55";g.fillRect(pad+2+tw+10,G.top+y+14,W-pad*2-tw-24,1.5)};
+ hdr("CHASSEURS \u00b7 NIVEAU ET PC PAR PERSONNAGE","#c9b8ff");y+=36;
+ {const hg=8,hw=(W-pad*2-hg*2)/3,hh2=66;CHS.forEach((mh,hi)=>{const rowI=Math.floor(hi/3),colI=hi%3,hx=pad+colI*(hw+hg),hy=y+rowI*(hh2+hg),sel=hi===CH,un=heroUnlocked[hi];g.globalAlpha=un?1:.45;roundedPath(hx,hy,hw,hh2,10);g.fillStyle=sel?"rgba(157,123,255,.16)":"rgba(255,255,255,.04)";g.fill();g.lineWidth=1.5;g.strokeStyle=sel?"#9d7bff":(un?"rgba(140,160,220,.25)":"rgba(140,160,220,.12)");g.stroke();avatar(hx+22,hy+22,14,hi);g.textAlign="left";g.fillStyle=un?"#fff":"#5d6b93";g.font="800 11px system-ui";g.fillText(mh.nm.toUpperCase(),hx+42,hy+16);g.fillStyle=un?"#b9a6ff":"#4d5878";g.font="700 10px system-ui";g.fillText(un?"NIV. "+heroLevel(hi):"VERROUILL\u00c9",hx+42,hy+32);if(un){g.fillStyle="#7ec8ff";g.fillText(spFree(hi)+" PC",hx+42,hy+48)}g.globalAlpha=1;arHits.push({x:hx,y:hy,w:hw,h:hh2,a:"hero",i:hi})});y+=2*(hh2+hg)+6}
+ y+=16;
  hdr("POINTS DE COMPÉTENCE · "+spFree()+" DISPONIBLES","#7ec8ff");y+=36;
  STN.forEach((s,si)=>{const v=spAlloc[CH][si]||0,canP=spFree()>=1&&v<SPN_MAX,canM=v>0;
   roundedPath(pad,y,W-pad*2,48,12);g.fillStyle="rgba(255,255,255,.04)";g.fill();g.lineWidth=1.5;g.strokeStyle="rgba(140,160,220,.22)";g.stroke();
@@ -799,7 +802,8 @@ function arUp(e){const moved=arMoved;arPtr=null;arMoved=false;if(moved)return;co
  if(y>=H-58&&y<=H-8&&x>=14&&x<=W-14){state="menu";return}
  const G=arGeom();if(y<G.top||y>=G.bottom)return;
  for(const h of arHits){const ry=G.top+h.y-arScroll;if(x>=h.x&&x<=h.x+h.w&&y>=ry&&y<=ry+h.h){
-  if(h.a==="eq"){armEquip(CH,h.wi);msg="ARME ÉQUIPÉE · "+WCAT[CH][h.wi].nm.toUpperCase();mT=1.4;sndBlip();if(P)P.hp=Math.min(P.hp,mhp())}
+  if(h.a==="hero"){if(!heroUnlocked[h.i]){msg="PERSONNAGE VERROUILLÉ · TROUVE-LE DANS UN COFFRE";mT=2.5}else if(CH!==h.i){CH=h.i;selIdx=h.i;weaponLv=weaponLevels[CH]||0;try{EOLS.setItem("eoHero",String(CH))}catch(_){}arScroll=0;sndBlip();msg=CHS[CH].nm.toUpperCase()+" · NIV. "+heroLevel(CH)+" · "+spFree()+" PC";mT=1.8}}
+  else if(h.a==="eq"){armEquip(CH,h.wi);msg="ARME ÉQUIPÉE · "+WCAT[CH][h.wi].nm.toUpperCase();mT=1.4;sndBlip();if(P)P.hp=Math.min(P.hp,mhp())}
   else if(h.a==="buy"){const w=WCAT[CH][h.wi];if(acctLevel()<w.lv){msg="NIVEAU "+w.lv+" REQUIS · FARM LES VAGUES";mT=1.8}else if(coins<w.cost){msg="PAS ASSEZ D’OR · IL TE MANQUE "+fmtN(w.cost-coins);mT=1.8}else{coins-=w.cost;armBuy(CH,h.wi);try{EOLS.setItem("eoCoins",String(coins))}catch(_){}msg=w.nm.toUpperCase()+" ACHETÉE ET ÉQUIPÉE !";mT=1.8;sndBlip()}}
   else if(h.a==="sp+"){if(spFree()<1||spAlloc[CH][h.i]>=SPN_MAX){msg="PLUS AUCUN POINT · MONTE DE NIVEAU";mT=1.6}else{spAlloc[CH][h.i]++;saveSP();sndBlip();if(h.i===1&&P)P.hp=Math.min(P.hp,mhp())}}
   else if(h.a==="sp-"){if(spAlloc[CH][h.i]>0){spAlloc[CH][h.i]--;saveSP();sndBlip();if(h.i===1&&P)P.hp=Math.min(P.hp,mhp())}}
@@ -1253,4 +1257,4 @@ playerName=n;gate.style.display="none";});
 [["nickname"],["passcode"],["nickname-c"],["passcode-c"]].forEach(pr=>gv2(pr[0]).addEventListener("input",()=>gateErr("")));reset();state="menu";let last=performance.now();
 try{draw()}catch(err){safeError=String(err&&err.message||err);console.error("Initial render failed",err);const box=document.getElementById("boot-error"),msg=document.getElementById("boot-msg");if(box&&msg){box.style.display="block";msg.textContent=safeError;}}
 (function loop(t){const raw=(t-last)/1000;const dt=Math.min(.04,Math.max(0,raw));last=t;try{presUpdate(dt)}catch(_){}musicUpdate();fpsAvg=fpsAvg?fpsAvg*.95+raw*.05:raw;if(!lowq&&fpsAvg>.055)lowq=true;else if(lowq&&fpsAvg<.033)lowq=false;try{if(!safeError){if(freeze>0){freeze-=dt;upd(dt*.12)}else upd(dt);if(state==="play"||state==="pause"||state==="reward"||state==="transition"){autosaveTimer+=dt;if(autosaveTimer>=8){autosaveTimer=0;saveCheckpoint();saveStats();}}draw();if(IS_IOS&&prefOrient!=="auto"&&((prefOrient==="paysage"&&W<H)||(prefOrient==="portrait"&&W>H)))drawRotHint();if(state==="play"||state==="pause"){g.setTransform(DPR,0,0,DPR,0,0);drawVig();}}}catch(err){console.error("Game safe recovery",err);safeError=String(err&&err.message||err);state="pause";try{g.setTransform(DPR,0,0,DPR,0,0);g.fillStyle="#050713";g.fillRect(0,0,W,H);panel(W*.08,H*.22,W*.84,H*.55,"#ffb65c");textGlow("PAUSE DE SÉCURITÉ",W/2,H*.34,Math.min(27,W*.08),"#ffb65c");g.fillStyle="#e4e9ff";g.font="14px system-ui";g.textAlign="center";g.fillText("La partie est conservée. Recharge seulement si nécessaire.",W/2,H*.44);g.fillText("Erreur : "+safeError.slice(0,90),W/2,H*.51);buttonRect(W*.18,H*.59,W*.64,52,"REPRENDRE","#78d8ff");}catch(_){}}requestAnimationFrame(loop)})(last);
-</script><script>if("serviceWorker" in navigator){try{navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(_){}}</script><div id="game-version" style="position:fixed;bottom:5px;right:9px;color:#525e83;font:700 10px system-ui;letter-spacing:1px;z-index:120;pointer-events:none;text-shadow:0 1px 2px #000">ANNEXE · V44.0</div></body></html>
+</script><script>if("serviceWorker" in navigator){try{navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(_){}}</script><div id="game-version" style="position:fixed;bottom:5px;right:9px;color:#525e83;font:700 10px system-ui;letter-spacing:1px;z-index:120;pointer-events:none;text-shadow:0 1px 2px #000">ANNEXE · V52</div></body></html>
