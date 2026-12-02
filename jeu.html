@@ -744,7 +744,8 @@ function shopItems(){const hc=["#ff7995","#7be0ff","#c08aff","#9d7bff"][CH],hw=[
 let arScroll=0,arPtr=null,arMoved=false,arVel=0,arHits=[],arSel=0;
 function heroStats(k){const lv=heroLevel(k),w=armDef(k);return{dmg:Math.round((10+lv*2.4)*CHS[k].dm*(1+(weaponLevels[k]||0)*.12)*(1+(heroRelics[k]||0)*.1)*(1+secretDamageBonus())*(1+bagBonus("dmg"))*(1+skBonus("dmg"))*w.dm*(1+(spAlloc[k][0]||0)*.04)),hp:Math.round((110+lv*28+((rewardStats&&rewardStats.maxhp)||0)+secretHPBonus())*CHS[k].hp*(1+armorLv*.1)*(1+bagBonus("hp"))*(1+skBonus("hp"))*(1+(spAlloc[k][1]||0)*.05)),spd:Math.round(CHS[k].sp*(1+(spAlloc[k][2]||0)*.02+skBonus("spd")+secretSpeedBonus())),rl:Math.round(((1+Math.min(.5,skBonus("cd")+(spAlloc[k][3]||0)*.02))*w.rl-1)*100)}}
 function arGeom(){const top=144,bottom=H-172;return{top,bottom,viewH:Math.max(120,bottom-top)}}
-function arTotal(){return 6+160+16+36+STN.length*58+16+40+88+36+WCAT[arSel].length*78+16+40+SKP.length*68+20}
+function fitT(t,mx,px,wt){g.font=wt+" "+px+"px system-ui";let sz=px;while(sz>8&&g.measureText(t).width>mx){sz--;g.font=wt+" "+sz+"px system-ui"}return sz}
+function arTotal(){return 6+44+160+16+36+STN.length*64+16+40+102+36+WCAT[arSel].length*78+16+40+SKP.length*76+20}
 function arPill(x,y,w,h,lb,vl,c){roundedPath(x,y,w,h,9);g.fillStyle="rgba(255,255,255,.05)";g.fill();g.lineWidth=1.2;g.strokeStyle=c+"55";g.stroke();g.textAlign="left";g.textBaseline="middle";g.fillStyle="#8e9cc2";g.font="700 9px system-ui";g.fillText(lb,x+9,y+h/2-6);g.fillStyle=c;g.font="800 12px system-ui";g.fillText(vl,x+9,y+h/2+6)}
 function arMenu(){
  const G=arGeom(),pad=14;
@@ -759,65 +760,66 @@ function arMenu(){
  roundedPath(W-pad-44,77,36,40,10);g.fillStyle="rgba(255,255,255,.06)";g.fill();g.strokeStyle="rgba(140,160,220,.35)";g.stroke();g.fillStyle="#e9edff";g.fillText("\u203a",W-pad-26,98);
  avatar(pad+70,97,17,arSel);
  g.textAlign="left";g.fillStyle=un?"#fff":"#5d6b93";g.font="800 14px system-ui";g.fillText((un?"":"\ud83d\udd12 ")+CHS[arSel].nm.toUpperCase(),pad+96,80);
- g.fillStyle=un?"#b9a6ff":"#4d5878";g.font="700 10px system-ui";g.fillText(un?"NIV. "+lv+(lv>=150?" \u00b7 MAX":"")+" \u00b7 "+spFree(arSel)+" PC LIBRES":"TROUVE-LE DANS UN COFFRE POUR LE JOUER",pad+96,98);
+ const _sub=un?"NIV. "+lv+(lv>=150?" \u00b7 MAX":"")+" \u00b7 "+spFree(arSel)+" PC LIBRES":"TROUVE-LE DANS UN COFFRE POUR LE JOUER";g.fillStyle=un?"#b9a6ff":"#4d5878";fitT(_sub,W-pad-96-(un&&arSel!==CH?140:20),10,"700");g.fillText(_sub,pad+96,98);
  CHS.forEach((_,di)=>{const cx=pad+103+di*16;g.beginPath();g.arc(cx,120,4.5,0,6.283);g.fillStyle=di===arSel?"#9d7bff":"rgba(140,160,220,.3)";g.fill();g.lineWidth=1;g.strokeStyle=di===CH?"#8effbb":"rgba(0,0,0,0)";g.stroke()});
- if(un&&arSel!==CH){roundedPath(W-pad-124,100,110,28,14);g.fillStyle="rgba(157,123,255,.16)";g.fill();g.strokeStyle="#9d7bff";g.stroke();g.fillStyle="#d8c9ff";g.font="800 11px system-ui";g.fillText("CHOISIR",W-pad-69,114)}
+ if(un&&arSel!==CH){roundedPath(W-pad-128,96,114,36,18);g.fillStyle="rgba(157,123,255,.22)";g.fill();g.lineWidth=2;g.strokeStyle="#9d7bff";g.stroke();g.fillStyle="#e6dbff";g.font="800 12px system-ui";g.fillText("CHOISIR",W-pad-71,114)}
  else if(un){g.fillStyle="#8effbb";g.font="800 10px system-ui";g.textAlign="right";g.fillText("EN JEU",W-pad-14,114)}
  else{g.fillStyle="#5d6b93";g.font="800 10px system-ui";g.textAlign="right";g.fillText("\ud83d\udd12 VERROUILLE",W-pad-14,114)}
- g.save();g.beginPath();g.rect(0,G.top,W,G.viewH);g.clip();g.translate(0,-arScroll);arHits=[];
- let y=6;const hdr=(t,c)=>{g.textAlign="left";g.font="800 14px system-ui";const tw=g.measureText(t).width;g.fillStyle=c;g.fillText(t,pad+2,G.top+y+14);g.fillStyle=c+"55";g.fillRect(pad+2+tw+10,G.top+y+14,W-pad*2-tw-24,1.5)};
+ g.save();g.beginPath();g.rect(0,G.top,W,G.viewH);g.clip();g.translate(0,G.top-arScroll);arHits=[];
+ let y=6;{const tip=un?(arSel===CH?"Chaque niveau rapporte 2 PC : touche + pour les r\u00e9partir.":"Tu consultes "+CHS[arSel].nm.toUpperCase()+" \u2014 touche CHOISIR pour jouer avec."):"TROUVE CE CHASSEUR DANS UN COFFRE POUR LE JOUER.";roundedPath(pad,y,W-pad*2,34,10);g.fillStyle=un?(arSel===CH?"rgba(126,200,255,.08)":"rgba(157,123,255,.12)"):"rgba(255,255,255,.04)";g.fill();g.textAlign="left";g.textBaseline="middle";g.fillStyle=un?(arSel===CH?"#aee6ff":"#d8c9ff"):"#5d6b93";fitT(tip,W-pad*2-24,10,"600");g.fillText(tip,pad+12,y+17);y+=44}const hdr=(t,c)=>{g.textAlign="left";g.font="800 14px system-ui";const tw=g.measureText(t).width;g.fillStyle=c;g.fillText(t,pad+2,y+14);g.fillStyle=c+"55";g.fillRect(pad+2+tw+10,y+14,W-pad*2-tw-24,1.5)};
  {const k=arSel,pf=CHS[k];
   hdr("PROFIL \u00b7 "+pf.nm.toUpperCase()+" \u00b7 NIV. "+heroLevel(k),"#ffd166");y+=36;
   roundedPath(pad,y,W-pad*2,112,12);g.fillStyle="rgba(255,209,102,.06)";g.fill();g.lineWidth=1.5;g.strokeStyle="rgba(255,209,102,.3)";g.stroke();
-  g.textAlign="left";g.fillStyle="#fff";g.font="800 12px system-ui";g.textBaseline="middle";g.fillText(pf.t.toUpperCase(),pad+14,G.top+y+20);
-  g.fillStyle="#8e9cc2";g.font="600 10px system-ui";wrapT(pf.d,W-pad*2-28,2).forEach((ln,j)=>g.fillText(ln,pad+14,G.top+y+36+j*13));
-  g.fillStyle="#b9a6ff";g.font="700 10px system-ui";g.fillText("GADGET : "+pf.gd,pad+14,G.top+y+66);
-  g.fillStyle="#8e9cc2";g.fillText("DEGATS x"+pf.dm.toFixed(1)+" \u00b7 VITESSE "+pf.sp+" \u00b7 PV x"+pf.hp.toFixed(2),pad+14,G.top+y+82);
-  g.fillStyle="#ffd166";g.fillText("ARME : "+armDef(k).nm.toUpperCase(),pad+14,G.top+y+98);
+  g.textAlign="left";g.fillStyle="#fff";g.font="800 12px system-ui";g.textBaseline="middle";g.fillText(pf.t.toUpperCase(),pad+14,y+20);
+  g.fillStyle="#8e9cc2";g.font="600 10px system-ui";wrapT(pf.d,W-pad*2-28,2).forEach((ln,j)=>g.fillText(ln,pad+14,y+36+j*13));
+  g.fillStyle="#b9a6ff";g.font="700 10px system-ui";g.fillText("GADGET : "+pf.gd,pad+14,y+66);
+  g.fillStyle="#8e9cc2";g.fillText("DEGATS x"+pf.dm.toFixed(1)+" \u00b7 VITESSE "+pf.sp+" \u00b7 PV x"+pf.hp.toFixed(2),pad+14,y+82);
+  g.fillStyle="#ffd166";g.fillText("ARME : "+armDef(k).nm.toUpperCase(),pad+14,y+98);
   y+=124}
  y+=16;
- hdr("STATISTIQUES \u00b7 "+spFree(arSel)+" PC DISPONIBLES","#7ec8ff");y+=36;
+ hdr("TES POINTS DE COMPETENCE \u00b7 "+spFree(arSel)+" LIBRES","#7ec8ff");y+=36;
  STN.forEach((s,si)=>{const v=spAlloc[arSel][si]||0,canP=spFree(arSel)>=1&&v<SPN_MAX,canM=v>0;
-  roundedPath(pad,y,W-pad*2,48,12);g.fillStyle="rgba(255,255,255,.04)";g.fill();g.lineWidth=1.5;g.strokeStyle="rgba(140,160,220,.22)";g.stroke();
-  g.textAlign="left";g.fillStyle="#fff";g.font="800 12px system-ui";g.textBaseline="middle";g.fillText(s.nm,pad+14,G.top+y+18);
-  g.fillStyle="#8e9cc2";g.font="600 10px system-ui";g.fillText(s.ds,pad+14,G.top+y+36);
-  g.textAlign="right";g.fillStyle="#7ec8ff";g.font="800 12px system-ui";g.fillText(v+"/"+SPN_MAX,W-pad-116,G.top+y+30);
-  roundedPath(W-pad-102,y+9,34,30,8);g.fillStyle=canM?"rgba(255,138,92,.14)":"rgba(255,255,255,.05)";g.fill();g.strokeStyle=canM?"#ff8a5c":"rgba(140,160,220,.25)";g.stroke();g.fillStyle=canM?"#ffb59a":"#5d6b93";g.font="800 16px system-ui";g.textAlign="center";g.fillText("\u2212",W-pad-85,y+24);arHits.push({x:W-pad-102,y:y+9,w:34,h:30,a:"sp-",i:si,k:arSel});
-  roundedPath(W-pad-62,y+9,34,30,8);g.fillStyle=canP?"rgba(126,200,255,.14)":"rgba(255,255,255,.05)";g.fill();g.strokeStyle=canP?"#7ec8ff":"rgba(140,160,220,.25)";g.stroke();g.fillStyle=canP?"#aee6ff":"#5d6b93";g.font="800 16px system-ui";g.textAlign="center";g.fillText("+",W-pad-45,y+24);arHits.push({x:W-pad-62,y:y+9,w:34,h:30,a:"sp+",i:si,k:arSel});
-  y+=58});
+  roundedPath(pad,y,W-pad*2,54,12);g.fillStyle="rgba(255,255,255,.04)";g.fill();g.lineWidth=1.5;g.strokeStyle="rgba(140,160,220,.22)";g.stroke();
+  g.textAlign="left";g.fillStyle="#fff";g.font="800 12px system-ui";g.textBaseline="middle";g.fillText(s.nm,pad+14,y+16);
+  g.fillStyle="#8e9cc2";g.font="600 10px system-ui";g.fillText(s.ds,pad+14,y+32);
+  g.fillStyle="rgba(140,160,220,.25)";roundedPath(pad+14,y+43,W-pad*2-152,5,2.5);g.fill();if(v>0){g.fillStyle="#7ec8ff";roundedPath(pad+14,y+43,Math.max(6,(W-pad*2-152)*v/SPN_MAX),5,2.5);g.fill()}
+  g.textAlign="right";g.fillStyle="#7ec8ff";g.font="800 12px system-ui";g.fillText(v+"/"+SPN_MAX,W-pad-116,y+18);
+  roundedPath(W-pad-104,y+8,38,30,9);g.fillStyle=canM?"rgba(255,138,92,.14)":"rgba(255,255,255,.05)";g.fill();g.strokeStyle=canM?"#ff8a5c":"rgba(140,160,220,.25)";g.stroke();g.fillStyle=canM?"#ffb59a":"#5d6b93";g.font="800 17px system-ui";g.textAlign="center";g.fillText("\u2212",W-pad-85,y+23);arHits.push({x:W-pad-104,y:y+8,w:38,h:30,a:"sp-",i:si,k:arSel});
+  roundedPath(W-pad-62,y+8,38,30,9);g.fillStyle=canP?"rgba(126,200,255,.14)":"rgba(255,255,255,.05)";g.fill();g.strokeStyle=canP?"#7ec8ff":"rgba(140,160,220,.25)";g.stroke();g.fillStyle=canP?"#aee6ff":"#5d6b93";g.font="800 17px system-ui";g.fillText("+",W-pad-43,y+23);arHits.push({x:W-pad-62,y:y+8,w:38,h:30,a:"sp+",i:si,k:arSel});
+  y+=64});
  y+=16;
  {const k=arSel,pwv=spPwr[k]||0;
   hdr("POUVOIR \u00b7 "+CHS[k].nm.toUpperCase(),"#ff8c3a");y+=40;
-  roundedPath(pad,y,W-pad*2,78,12);g.fillStyle=pwv>0?"rgba(255,140,58,.10)":"rgba(255,255,255,.04)";g.fill();g.lineWidth=1.5;g.strokeStyle=pwv>0?"#ff8c3a":"rgba(140,160,220,.22)";g.stroke();
-  g.textAlign="left";g.fillStyle="#fff";g.font="800 12px system-ui";g.textBaseline="middle";g.fillText(PWR[k].nm+(pwv>0?" \u00b7 PALIER "+pwv+"/3":""),pad+14,G.top+y+20);
-  g.fillStyle="#8e9cc2";g.font="600 10px system-ui";g.fillText(PWR[k].ds,pad+14,G.top+y+40);
-  if(pwv>=3){g.fillStyle="#ff8c3a";g.font="800 11px system-ui";g.textAlign="right";g.fillText("MAX",W-pad-14,G.top+y+34)}
-  else{const cost=pwv===0?8:4,can=spFree(k)>=cost;roundedPath(W-pad-124,y+18,110,32,16);g.fillStyle=can?"rgba(255,140,58,.14)":"rgba(255,255,255,.05)";g.fill();g.strokeStyle=can?"#ff8c3a":"rgba(140,160,220,.25)";g.stroke();g.fillStyle=can?"#ffc49a":"#5d6b93";g.font="800 10px system-ui";g.textAlign="center";g.fillText(pwv===0?"DEBLOQUER \u00b7 8 PC":"AMELIORER \u00b7 4 PC",W-pad-69,y+34);arHits.push({x:W-pad-124,y:y+18,w:110,h:32,a:"pw",k})}
-  y+=88}
+  roundedPath(pad,y,W-pad*2,92,12);g.fillStyle=pwv>0?"rgba(255,140,58,.10)":"rgba(255,255,255,.04)";g.fill();g.lineWidth=1.5;g.strokeStyle=pwv>0?"#ff8c3a":"rgba(140,160,220,.22)";g.stroke();
+  g.textAlign="left";g.fillStyle="#fff";g.font="800 12px system-ui";g.textBaseline="middle";fitT(PWR[k].nm+(pwv>0?" \u00b7 PALIER "+pwv+"/3":""),W-pad*2-140,12,"800");g.fillText(PWR[k].nm+(pwv>0?" \u00b7 PALIER "+pwv+"/3":""),pad+14,y+20);
+  g.fillStyle="#8e9cc2";g.font="600 10px system-ui";wrapT(PWR[k].ds,W-pad*2-140,2).forEach((ln,j)=>g.fillText(ln,pad+14,y+38+j*13));
+  if(pwv>=3){g.fillStyle="#ff8c3a";g.font="800 11px system-ui";g.textAlign="right";g.fillText("MAX",W-pad-14,y+34)}
+  else{const cost=pwv===0?8:4,can=spFree(k)>=cost;roundedPath(W-pad-124,y+26,110,32,16);g.fillStyle=can?"rgba(255,140,58,.14)":"rgba(255,255,255,.05)";g.fill();g.strokeStyle=can?"#ff8c3a":"rgba(140,160,220,.25)";g.stroke();g.fillStyle=can?"#ffc49a":"#5d6b93";g.font="800 10px system-ui";g.textAlign="center";g.fillText(pwv===0?"DEBLOQUER \u00b7 8 PC":"AMELIORER \u00b7 4 PC",W-pad-69,y+42);arHits.push({x:W-pad-124,y:y+26,w:110,h:32,a:"pw",k})}
+  y+=102}
  hdr("ARMES DE "+CHS[arSel].nm.toUpperCase(),"#ffd166");y+=36;
  WCAT[arSel].forEach((w,wi)=>{const owned=armOwned(arSel,wi),eq=(heroArmSel[arSel]||0)===wi,locked=heroLevel(arSel)<w.lv;
   roundedPath(pad,y,W-pad*2,68,12);g.fillStyle=eq?"rgba(255,209,102,.10)":"rgba(255,255,255,.04)";g.fill();g.lineWidth=1.5;g.strokeStyle=eq?"#ffd166":"rgba(140,160,220,.22)";g.stroke();
-  {const _c=CH;CH=arSel;shopIcon({kind:"weapon",color:ARMC[wi]||"#9fb0d8"},pad+42,G.top+y+34,18);CH=_c}
-  g.textAlign="left";g.fillStyle="#fff";g.font="800 13px system-ui";g.textBaseline="middle";g.fillText(w.nm,pad+74,G.top+y+20);
-  g.fillStyle="#8e9cc2";g.font="600 10px system-ui";wrapT(w.ds+(locked?" \u00b7 NIVEAU "+w.lv+" REQUIS":""),W-pad-206,2).forEach((ln,j)=>g.fillText(ln,pad+74,G.top+y+36+j*13));
-  if(eq){g.fillStyle="#ffd166";g.font="800 11px system-ui";g.textAlign="right";g.fillText("EQUIPEE",W-pad-14,G.top+y+34)}
+  {const _c=CH;CH=arSel;shopIcon({kind:"weapon",color:ARMC[wi]||"#9fb0d8"},pad+42,y+34,18);CH=_c}
+  g.textAlign="left";g.fillStyle="#fff";g.font="800 13px system-ui";g.textBaseline="middle";fitT(w.nm,W-pad*2-186,13,"800");g.fillText(w.nm,pad+74,y+20);
+  g.fillStyle="#8e9cc2";g.font="600 10px system-ui";wrapT(w.ds+(locked?" \u00b7 NIVEAU "+w.lv+" REQUIS":""),W-pad-206,2).forEach((ln,j)=>g.fillText(ln,pad+74,y+36+j*13));
+  if(eq){g.fillStyle="#ffd166";g.font="800 11px system-ui";g.textAlign="right";g.fillText("EQUIPEE",W-pad-14,y+34)}
   else if(owned){roundedPath(W-pad-104,y+18,90,32,16);g.fillStyle="rgba(120,216,255,.14)";g.fill();g.strokeStyle="#78d8ff";g.stroke();g.fillStyle="#aee6ff";g.font="800 11px system-ui";g.textAlign="center";g.fillText("EQUIPER",W-pad-59,y+34);arHits.push({x:W-pad-104,y:y+18,w:90,h:32,a:"eq",wi,k:arSel})}
-  else if(locked){g.fillStyle="#5d6b93";g.font="800 11px system-ui";g.textAlign="right";g.fillText("\ud83d\udd12 NIV. "+w.lv,W-pad-14,G.top+y+34)}
+  else if(locked){g.fillStyle="#5d6b93";g.font="800 11px system-ui";g.textAlign="right";g.fillText("\ud83d\udd12 NIV. "+w.lv,W-pad-14,y+34)}
   else{roundedPath(W-pad-104,y+18,90,32,16);g.fillStyle="rgba(255,209,102,.12)";g.fill();g.strokeStyle="#ffd166";g.stroke();coinIco(W-pad-88,y+34,7);g.fillStyle="#ffe7a0";g.font="800 11px system-ui";g.textAlign="left";g.fillText(fmtN(w.cost),W-pad-76,y+34);arHits.push({x:W-pad-104,y:y+18,w:90,h:32,a:"buy",wi,k:arSel})}
   y+=78});
  y+=16;
  hdr("COMPETENCES DE COMPTE \u00b7 "+skActive()+"/3 ACTIVES","#8effbb");y+=40;
  SKP.forEach((s,si)=>{const un2=skUnlocked(si),on=skillsOn[si]&&un2;
-  roundedPath(pad,y,W-pad*2,58,12);g.fillStyle=on?"rgba(142,255,187,.10)":"rgba(255,255,255,.04)";g.fill();g.lineWidth=1.5;g.strokeStyle=on?"#8effbb":"rgba(140,160,220,.22)";g.stroke();
-  g.textAlign="left";g.fillStyle=un2?"#fff":"#5d6b93";g.font="800 12px system-ui";g.textBaseline="middle";g.fillText(s.nm,pad+14,G.top+y+18);
-  g.fillStyle=un2?"#8e9cc2":"#4d5878";g.font="600 10px system-ui";g.fillText(un2?s.ds:"SE DEBLOQUE AU NIVEAU "+s.lv+" \u00b7 MONTE TES CHASSEURS",pad+14,G.top+y+38);
-  if(un2){roundedPath(W-pad-104,y+13,90,32,16);g.fillStyle=on?"rgba(142,255,187,.18)":"rgba(255,255,255,.06)";g.fill();g.strokeStyle=on?"#8effbb":"rgba(140,160,220,.4)";g.stroke();g.fillStyle=on?"#a8ffcb":"#9fb0d8";g.font="800 11px system-ui";g.textAlign="center";g.fillText(on?"ACTIVEE":"ACTIVER",W-pad-59,y+29);arHits.push({x:W-pad-104,y:y+13,w:90,h:32,a:"sk",si})}
-  else{g.fillStyle="#5d6b93";g.font="800 11px system-ui";g.textAlign="right";g.fillText("\ud83d\udd12 NIV. "+s.lv,W-pad-14,G.top+y+29)}
-  y+=68});
+  roundedPath(pad,y,W-pad*2,66,12);g.fillStyle=on?"rgba(142,255,187,.10)":"rgba(255,255,255,.04)";g.fill();g.lineWidth=1.5;g.strokeStyle=on?"#8effbb":"rgba(140,160,220,.22)";g.stroke();
+  g.textAlign="left";g.fillStyle=un2?"#fff":"#5d6b93";g.font="800 12px system-ui";g.textBaseline="middle";g.fillText(s.nm,pad+14,y+18);
+  g.fillStyle=un2?"#8e9cc2":"#4d5878";g.font="600 10px system-ui";wrapT(un2?s.ds:"SE DEBLOQUE AU NIVEAU "+s.lv+" \u00b7 MONTE TES CHASSEURS",W-pad*2-(un2?210:28),2).forEach((ln,j)=>g.fillText(ln,pad+14,y+36+j*13));
+  if(un2){roundedPath(W-pad-104,y+17,90,32,16);g.fillStyle=on?"rgba(142,255,187,.18)":"rgba(255,255,255,.06)";g.fill();g.strokeStyle=on?"#8effbb":"rgba(140,160,220,.4)";g.stroke();g.fillStyle=on?"#a8ffcb":"#9fb0d8";g.font="800 11px system-ui";g.textAlign="center";g.fillText(on?"ACTIVEE":"ACTIVER",W-pad-59,y+33);arHits.push({x:W-pad-104,y:y+17,w:90,h:32,a:"sk",si})}
+  else{g.fillStyle="#5d6b93";g.font="800 11px system-ui";g.textAlign="right";g.fillText("\ud83d\udd12 NIV. "+s.lv,W-pad-14,y+33)}
+  y+=76});
  g.restore();
  {const st=heroStats(arSel),py=H-166;
   roundedPath(pad,py,W-pad*2,100,14);g.fillStyle="rgba(9,13,32,.95)";g.fill();g.lineWidth=1.5;g.strokeStyle="rgba(157,123,255,.35)";g.stroke();
-  g.textAlign="left";g.textBaseline="middle";g.fillStyle="#c9b8ff";g.font="800 10px system-ui";g.fillText("STATISTIQUES EN DIRECT \u00b7 "+CHS[arSel].nm.toUpperCase(),pad+12,py+15);
+  g.textAlign="left";g.textBaseline="middle";g.fillStyle="#c9b8ff";g.font="800 10px system-ui";fitT("EN JEU \u00b7 "+CHS[arSel].nm.toUpperCase()+" (NIVEAU+ARME+PC)",W-pad*2-24,10,"800");g.fillText("EN JEU \u00b7 "+CHS[arSel].nm.toUpperCase()+" (NIVEAU+ARME+PC)",pad+12,py+15);
   const pw2=(W-pad*2-34)/2;
   arPill(pad+12,py+26,pw2,26,"DEGATS",fmtN(st.dmg),"#ff9a8a");
   arPill(pad+22+pw2,py+26,pw2,26,"PV MAX",fmtN(st.hp),"#8effbb");
@@ -835,7 +837,7 @@ function arUp(e){const moved=arMoved;arPtr=null;arMoved=false;if(moved)return;co
  if(y>=77&&y<=117&&x>=22&&x<=58){arSel=(arSel+5)%6;arScroll=0;sndBlip();return}
  if(y>=77&&y<=117&&x>=W-58&&x<=W-22){arSel=(arSel+1)%6;arScroll=0;sndBlip();return}
  if(y>=110&&y<=130){for(let di=0;di<6;di++){const cx=117+di*16;if(x>=cx-9&&x<=cx+9){if(arSel!==di){arSel=di;arScroll=0;sndBlip()}return}}}
- if(y>=100&&y<=128&&x>=W-138&&x<=W-28){if(!heroUnlocked[arSel]){msg="PERSONNAGE VERROUILLE \u00b7 TROUVE-LE DANS UN COFFRE";mT=2.5}else if(arSel!==CH){CH=arSel;selIdx=CH;weaponLv=weaponLevels[CH]||0;try{EOLS.setItem("eoHero",String(CH))}catch(_){}sndBlip();msg=CHS[CH].nm.toUpperCase()+" SELECTIONNE \u00b7 NIV. "+heroLevel(CH)+" \u00b7 "+spFree()+" PC";mT=1.8}return}
+ if(y>=95&&y<=133&&x>=W-143&&x<=W-13){if(!heroUnlocked[arSel]){msg="PERSONNAGE VERROUILLE \u00b7 TROUVE-LE DANS UN COFFRE";mT=2.5}else if(arSel!==CH){CH=arSel;selIdx=CH;weaponLv=weaponLevels[CH]||0;try{EOLS.setItem("eoHero",String(CH))}catch(_){}sndBlip();msg=CHS[CH].nm.toUpperCase()+" SELECTIONNE \u00b7 NIV. "+heroLevel(CH)+" \u00b7 "+spFree()+" PC";mT=1.8}return}
  const G=arGeom();if(y<G.top||y>=G.bottom)return;
  for(const h of arHits){const ry=G.top+h.y-arScroll;if(x>=h.x&&x<=h.x+h.w&&y>=ry&&y<=ry+h.h){
   if(h.a==="eq"){armEquip(h.k,h.wi);msg="ARME EQUIPEE \u00b7 "+WCAT[h.k][h.wi].nm.toUpperCase();mT=1.4;sndBlip();if(h.k===CH&&P)P.hp=Math.min(P.hp,mhp())}
@@ -1015,7 +1017,7 @@ const up=e=>{if(state==="select"&&selDrag&&selDrag.id===e.pointerId){const dx=e.
 addEventListener("keydown",e=>{const k=e.key.toLowerCase();K[k]=true;if(k=="escape"){if(state=="play"){state="pause";pauseLocal=true}else if(state=="pause"){state="play";pauseLocal=false}else if(state=="worlds"||state=="shop"||state=="arsenal"||state=="settings"||state=="select"||state=="profile"||state=="bag"||state=="duelend")state="menu";return}if(k=="enter"&&state=="menu"){state="select";return}if(k=="enter"&&state=="over"){state="menu";return}if(k=="enter"&&state=="chest"){if(chestOpened)continueAfterChest();else openSecretChest();return}if(k==" ")eveil();if(k=="shift"||k=="e")gadget();if(k=="f"&&state=="play"&&P.am>=1){if(netRole==="guest"){const t2=nearest();const fa2=t2?Math.atan2(t2.y-P.y,t2.x-P.x):(Number.isFinite(P.fa)?P.fa:0);netInput.fire=fa2;P.ap=1;P.f=Math.cos(fa2)>=0?1:-1;}else{const t=nearest();P.am--;attack(t?Math.atan2(t.y-P.y,t.x-P.x):P.fa)}}});addEventListener("keyup",e=>K[e.key.toLowerCase()]=false);
 // --- Coop en ligne : simulation autoritaire sur l'hôte, invité contrôlé via WebRTC (Trystero, sans serveur) ---
 const mpPanel=document.getElementById("mp-panel"),mpStatus=document.getElementById("mp-status"),mpCode=document.getElementById("mp-code");
-const MP_VERSION=10,MP_BUILD=415,MP_APP_ID="eveil-des-ombres",MP_STRATS=["nostr","mqtt","torrent"];let MP_STRAT="";
+const MP_VERSION=10,MP_BUILD=416,MP_APP_ID="eveil-des-ombres",MP_STRATS=["nostr","mqtt","torrent"];let MP_STRAT="";
 const MP_ICE={iceServers:[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun1.l.google.com:19302"},{urls:"stun:stun.cloudflare.com:3478"},{urls:["turn:openrelay.metered.ca:80","turn:openrelay.metered.ca:80?transport=tcp","turn:openrelay.metered.ca:443","turn:openrelay.metered.ca:443?transport=tcp","turn:openrelay.metered.ca:4433","turn:openrelay.metered.ca:4433?transport=tcp"],username:"openrelayproject",credential:"openrelayproject"}],iceCandidatePoolSize:4};
 const MP_RELAY_NOSTR=["wss://nos.lol","wss://relay.primal.net","wss://relay.snort.social","wss://nostr.wine","wss://nostr.data.haus"],MP_RELAY_MQTT=["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://mqtt.eclipseprojects.io/mqtt"],MP_RELAY_TORRENT=["wss://tracker.webtorrent.dev","wss://tracker.openwebtorrent.com","wss://tracker.btorrent.xyz","wss://tracker.files.fm:7073/announce"];
 const MP_LIB_URLS={nostr:["https://cdn.jsdelivr.net/npm/trystero@0.21.6/nostr/+esm","https://esm.sh/trystero@0.21.6/nostr"],mqtt:["https://cdn.jsdelivr.net/npm/trystero@0.21.6/mqtt/+esm","https://esm.sh/trystero@0.21.6/mqtt"],torrent:["https://cdn.jsdelivr.net/npm/trystero@0.21.6/torrent/+esm","https://esm.sh/trystero@0.21.6/torrent","https://unpkg.com/trystero@0.21.6/src/torrent.js"]};
@@ -1292,4 +1294,4 @@ playerName=n;gate.style.display="none";});
 [["nickname"],["passcode"],["nickname-c"],["passcode-c"]].forEach(pr=>gv2(pr[0]).addEventListener("input",()=>gateErr("")));reset();state="menu";let last=performance.now();
 try{draw()}catch(err){safeError=String(err&&err.message||err);console.error("Initial render failed",err);const box=document.getElementById("boot-error"),msg=document.getElementById("boot-msg");if(box&&msg){box.style.display="block";msg.textContent=safeError;}}
 (function loop(t){const raw=(t-last)/1000;const dt=Math.min(.04,Math.max(0,raw));last=t;try{presUpdate(dt)}catch(_){}musicUpdate();fpsAvg=fpsAvg?fpsAvg*.95+raw*.05:raw;if(!lowq&&fpsAvg>.055)lowq=true;else if(lowq&&fpsAvg<.033)lowq=false;try{if(!safeError){if(freeze>0){freeze-=dt;upd(dt*.12)}else upd(dt);if(state==="play"||state==="pause"||state==="reward"||state==="transition"){autosaveTimer+=dt;if(autosaveTimer>=8){autosaveTimer=0;saveCheckpoint();saveStats();}}draw();if(IS_IOS&&prefOrient!=="auto"&&((prefOrient==="paysage"&&W<H)||(prefOrient==="portrait"&&W>H)))drawRotHint();if(state==="play"||state==="pause"){g.setTransform(DPR,0,0,DPR,0,0);drawVig();}}}catch(err){console.error("Game safe recovery",err);safeError=String(err&&err.message||err);state="pause";try{g.setTransform(DPR,0,0,DPR,0,0);g.fillStyle="#050713";g.fillRect(0,0,W,H);panel(W*.08,H*.22,W*.84,H*.55,"#ffb65c");textGlow("PAUSE DE SÉCURITÉ",W/2,H*.34,Math.min(27,W*.08),"#ffb65c");g.fillStyle="#e4e9ff";g.font="14px system-ui";g.textAlign="center";g.fillText("La partie est conservée. Recharge seulement si nécessaire.",W/2,H*.44);g.fillText("Erreur : "+safeError.slice(0,90),W/2,H*.51);buttonRect(W*.18,H*.59,W*.64,52,"REPRENDRE","#78d8ff");}catch(_){}}requestAnimationFrame(loop)})(last);
-</script><script>if("serviceWorker" in navigator){try{navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(_){}}</script><div id="game-version" style="position:fixed;bottom:5px;right:9px;color:#525e83;font:700 10px system-ui;letter-spacing:1px;z-index:120;pointer-events:none;text-shadow:0 1px 2px #000">ANNEXE · V55</div></body></html>
+</script><script>if("serviceWorker" in navigator){try{navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(_){}}</script><div id="game-version" style="position:fixed;bottom:5px;right:9px;color:#525e83;font:700 10px system-ui;letter-spacing:1px;z-index:120;pointer-events:none;text-shadow:0 1px 2px #000">ANNEXE · V56</div></body></html>
