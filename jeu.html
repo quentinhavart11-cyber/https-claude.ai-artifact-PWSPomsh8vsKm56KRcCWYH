@@ -513,7 +513,7 @@ function continueRun(){let cp=null;try{cp=JSON.parse(EOLS.getItem("eoRun")||"nul
 function saveBest(v){if(v>best){best=v;try{EOLS.setItem("eo4",String(best))}catch(e){}}}
 function populateTowerBoss(stage){
  const names=["Le Boucher des Catacombes","La Reine des Cendres","Le Titan Déchu","L’Oracle Sanglant","CERBÈRE · LE GARDIEN DES ENFERS"];
- const _a=(()=>{const elvl=Math.max(1,P.lvl+(stage<=2?0:stage-2));return{elvl,hp:Math.max(.3,Math.min(5,Math.pow(1.06,elvl-P.lvl))),dm:Math.max(.4,Math.min(4,Math.pow(1.045,elvl-P.lvl)))}})(),hp=Math.round(([11000,12000,13500,15000,25000][stage-1]||25000)*_a.hp);
+ const _a=(()=>{const elvl=Math.max(1,P.lvl+(stage<=2?0:stage-2));return{elvl,hp:Math.max(12,dmg())*(4+stage*3),dm:Math.max(120,mhp())*(.05+.02*stage)}})(),hp=Math.round(_a.hp);
  const x=S/2+(R()-.5)*260,y=TOP+220;
  E.push({x,y,hp,mx:hp,cd:stage===5?.9:1.35,f:0,sp:stage===5?170:105+stage*10,dm:Math.round((stage===5?36:20+stage*4)*_a.dm*10)/10,boss:true,major:true,mini:false,phase:1,phaseFx:0,type:3,dir:1,scale:stage===5?4.5:3.3,towerBoss:true,towerStage:stage,lv:_a.elvl,towerName:names[stage-1],cerberus:stage===5});
  msg=`TOUR DE L’ENFER · ${stage}/5 · ${names[stage-1]}`;mT=3.2;P.gc=Math.min(3,P.gc+1);P.hp=Math.min(mhp(),P.hp+mhp()*.22);saveCheckpoint();
@@ -531,7 +531,7 @@ const SECRET_BOSSES=[
  {name:"L’INCONNU",hp:25000,sp:168,dm:48,scale:5.0,kind:9}
 ];
 function secretBossSpawn(index){
- const b=SECRET_BOSSES[Math.max(0,Math.min(SECRET_BOSSES.length-1,index))];E=[];PR=[];FX=[];DN=[];wave=index+1;world=5;spT=1.5;const elvl=Math.max(1,P.lvl+1+(index>=5?1:0)),hm=Math.max(.3,Math.min(5,Math.pow(1.06,elvl-P.lvl))),dmm=Math.max(.4,Math.min(4,Math.pow(1.045,elvl-P.lvl)));
+ const b=SECRET_BOSSES[Math.max(0,Math.min(SECRET_BOSSES.length-1,index))];E=[];PR=[];FX=[];DN=[];wave=index+1;world=5;spT=1.5;const elvl=Math.max(1,P.lvl+1+(index>=5?1:0)),hm=Math.max(12,dmg())*(6+index*1.6)/b.hp,dmm=Math.max(120,mhp())*(.08+.012*index)/b.dm;
  const x=S/2+(R()-.5)*140,y=TOP+220;
  E.push({x,y,hp:Math.round(b.hp*hm),mx:Math.round(b.hp*hm),cd:1.2,f:0,sp:b.sp,dm:Math.round(b.dm*dmm*10)/10,boss:true,major:true,mini:false,phase:1,phaseFx:0,type:3,dir:1,scale:b.scale,towerBoss:false,secretBoss:true,lv:elvl,secretIndex:index,secretName:b.name,secretKind:b.kind});
  msg="DÉFI SECRET · ARÈNE";mT=2.6;P.gc=Math.min(3,P.gc+1);P.hp=Math.min(mhp(),P.hp+mhp()*.25);
@@ -565,7 +565,8 @@ function towerAdvance(){
  towerStage++;if(towerStage>5){state="towerwon";msg="LA TOUR EST VAINCUE";mT=5;try{EOLS.setItem("eoSecretBossUnlocked","1");EOLS.setItem("eoTowerComplete","1")}catch(_){}secretBossUnlocked=true;bankRun();saveCompetitiveRecord();return;}
  wave=towerStage;E=[];PR=[];FX=[];spT=1.35;populateTowerBoss(towerStage);
 }
-function worldAdapt(){const wi=Math.max(0,Math.min(4,worldIndex())),cap=[14,30,58,100,200][wi]||200,elvl=Math.max(1,Math.min(P.lvl,cap)),gH=Math.pow(1.022,Math.max(0,P.lvl-1)),gD=Math.pow(1.018,Math.max(0,P.lvl-1));return{elvl,hp:Math.max(.3,Math.min(45,Math.pow(1.06,elvl-P.lvl)*gH))*(1+.06*wi),dm:Math.max(.4,Math.min(25,Math.pow(1.045,elvl-P.lvl)*gD))*(1+.045*wi)}}
+const EHC=[3.5,4.5,5.5,6.5,8],EDC=[.075,.09,.105,.12,.14];
+function worldAdapt(){const wi=Math.max(0,Math.min(4,worldIndex())),elvl=Math.max(1,Math.min(P.lvl,200)),D=Math.max(12,dmg()),M=Math.max(120,mhp()),wv=Math.max(1,wave-wi*10),esc=.8+.045*(wv-1);return{elvl,hp:D*EHC[wi]*esc/(45+wave*15),dm:M*EDC[wi]*esc/(7+wave*1.3)}}
 function populateWave(){
  if(towerChallenge){populateTowerBoss(Math.max(1,towerStage||1));return;}
  score+=100;const WA=worldAdapt();
@@ -575,8 +576,8 @@ function populateWave(){
   let x,y,t=0;do{x=60+R()*(S-120);y=TOP+60+R()*(S-TOP-120);t++}while((Math.hypot(x-P.x,y-P.y)<(major?520:450)||inW(x,y))&&t<50);
   const b=(major||mini)&&i===0,elite=!b&&!major&&(wave%10)>=6&&R()<(waveAffix&&waveAffix.el||.3),type=b?3:(R()<.22?1:R()<.2?2:0);
   // Major bosses are solo encounters with phase thresholds and deliberately high health.
-  const h=Math.round((major?9000+wave*900+P.lvl*260:mini?650+wave*90:(type===1?100+wave*18:45+wave*15))*(major?1:elite?1.9:1)*(waveAffix&&waveAffix.hp||1)*WA.hp);
-  E.push({x,y,hp:h,mx:h,cd:major?1.65:1+R()+(elite?.6:0),f:0,sp:(type===1?65:type===2?115:108+Math.min(wave*4,65))*(major?.55:b?.72:elite?.8:1)*(waveAffix&&waveAffix.sp||1),dm:(7+wave*1.3)*(major?2.1:b?1.8:type===1?1.35:1)*(elite?1.25:1)*(waveAffix&&waveAffix.dm||1)*WA.dm,boss:b,major,mini,elite,lv:WA.elvl,phase:1,phaseFx:0,type,dir:1,scale:major?3.5:2.45,spawnT:major?1.15:b?1.0:elite?.8:.55,spawnDur:major?1.15:b?1.0:elite?.8:.55,name:elite?"ALPHA · "+MNAMES[worldIndex()][type]:undefined});
+  const h=Math.round(WA.hp*(45+wave*15)*(major?24:mini?6:(type===1?1.6:1))*(elite?1.9:1)*(waveAffix&&waveAffix.hp||1));
+  E.push({x,y,hp:h,mx:h,cd:major?1.65:1+R()+(elite?.6:0),f:0,sp:(type===1?65:type===2?115:108+Math.min(wave*4,65))*(major?.55:b?.72:elite?.8:1)*(waveAffix&&waveAffix.sp||1),dm:Math.round(WA.dm*(7+wave*1.3)*(major?2.1:b?1.8:type===1?1.35:1)*(elite?1.25:1)*(waveAffix&&waveAffix.dm||1)*10)/10,boss:b,major,mini,elite,lv:WA.elvl,phase:1,phaseFx:0,type,dir:1,scale:major?3.5:2.45,spawnT:major?1.15:b?1.0:elite?.8:.55,spawnDur:major?1.15:b?1.0:elite?.8:.55,name:elite?"ALPHA · "+MNAMES[worldIndex()][type]:undefined});
  }
  if(major){msg="VAGUE "+wave+" · BOSS MAJEUR — COMBAT SOLO";mT=3.5;if(E.length){fx({k:"pillar",x:E[0].x,y:E[0].y,l:1.1,l0:1.1,c:"#ff5578"});fx({k:"circle",x:E[0].x,y:E[0].y+8,r:190,l:1.5,l0:1.5,c:"#ff5578"});burst(E[0].x,E[0].y,"#ff5578",16);cine=1.5;}}
  else if(mini&&E.length){msg="VAGUE "+wave+" · MINI-BOSS + RENFORTS";mT=2.5;cine=.8;fx({k:"pillar",x:E[0].x,y:E[0].y,l:.9,l0:.9,c:"#ffb84a"});fx({k:"ring",x:E[0].x,y:E[0].y,r:130,l:.5,c:"#ffb84a"});}
@@ -1418,4 +1419,4 @@ playerName=n;gate.style.display="none";});
 [["nickname"],["passcode"],["nickname-c"],["passcode-c"]].forEach(pr=>gv2(pr[0]).addEventListener("input",()=>gateErr("")));reset();state="menu";let last=performance.now();
 try{draw()}catch(err){safeError=String(err&&err.message||err);console.error("Initial render failed",err);const box=document.getElementById("boot-error"),msg=document.getElementById("boot-msg");if(box&&msg){box.style.display="block";msg.textContent=safeError;}}
 (function loop(t){const raw=(t-last)/1000;const dt=Math.min(.04,Math.max(0,raw));last=t;try{presUpdate(dt)}catch(_){}musicUpdate();fpsAvg=fpsAvg?fpsAvg*.95+raw*.05:raw;if(!lowq&&fpsAvg>.055)lowq=true;else if(lowq&&fpsAvg<.033)lowq=false;try{if(!safeError){if(state!=="play")clearAimTouch();if(freeze>0){freeze-=dt;upd(dt*.12)}else upd(dt);if(state==="play"||state==="pause"||state==="reward"||state==="transition"){autosaveTimer+=dt;if(autosaveTimer>=8){autosaveTimer=0;saveCheckpoint();saveStats();}}draw();if(IS_IOS&&prefOrient!=="auto"&&((prefOrient==="paysage"&&W<H)||(prefOrient==="portrait"&&W>H)))drawRotHint();if(state==="play"||state==="pause"){g.setTransform(DPR,0,0,DPR,0,0);drawVig();}}}catch(err){console.error("Game safe recovery",err);safeError=String(err&&err.message||err);state="pause";try{g.setTransform(DPR,0,0,DPR,0,0);g.fillStyle="#050713";g.fillRect(0,0,W,H);panel(W*.08,H*.22,W*.84,H*.55,"#ffb65c");textGlow("PAUSE DE SÉCURITÉ",W/2,H*.34,Math.min(27,W*.08),"#ffb65c");g.fillStyle="#e4e9ff";g.font="14px system-ui";g.textAlign="center";g.fillText("La partie est conservée. Recharge seulement si nécessaire.",W/2,H*.44);g.fillText("Erreur : "+safeError.slice(0,90),W/2,H*.51);buttonRect(W*.18,H*.59,W*.64,52,"REPRENDRE","#78d8ff");}catch(_){}}requestAnimationFrame(loop)})(last);
-</script><script>if("serviceWorker" in navigator){try{navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(_){}}</script><div id="game-version" style="position:fixed;bottom:5px;right:9px;color:#525e83;font:700 10px system-ui;letter-spacing:1px;z-index:120;pointer-events:none;text-shadow:0 1px 2px #000">ANNEXE · V57.0</div></body></html>
+</script><script>if("serviceWorker" in navigator){try{navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(_){}}</script><div id="game-version" style="position:fixed;bottom:5px;right:9px;color:#525e83;font:700 10px system-ui;letter-spacing:1px;z-index:120;pointer-events:none;text-shadow:0 1px 2px #000">ANNEXE · V57.1</div></body></html>
