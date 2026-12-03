@@ -1048,6 +1048,23 @@ function shopCard(r,y){const it=r.it,w=r.w,h=r.h,rc=RAR[it.tag]||it.color,can=co
  g.restore()}
 function resMenu(){resHits=[];g.fillStyle="rgba(2,4,14,.97)";g.fillRect(0,0,W,H);textGlow("RESSOURCES",W/2,31,Math.min(22,W*.058),"#9fe8bb");roundedPath(12,15,88,32,16);g.fillStyle="#0a0f22";g.fill();g.lineWidth=1.5;g.strokeStyle="rgba(150,170,220,.4)";g.stroke();g.fillStyle="#dce4ff";g.font="800 13px system-ui";g.textAlign="center";g.textBaseline="middle";g.fillText("‹ RETOUR",56,31);resHits.push({x:12,y:15,w:88,h:32,a:"back"});g.fillStyle="#ffd166";g.font="800 13px system-ui";g.textAlign="right";g.textBaseline="middle";g.fillText("\u25c6 "+fmtN(coins),W-16,31);
 if(!bagItems.length&&!bagEquip.weapon&&!bagEquip.armor&&!bagEquip.relic){const mkKit=sl=>{let it;do{it=rollItem(1)}while(it.slot!==sl);return it};const kit=[mkKit("weapon"),mkKit("armor"),mkKit("relic")];bagItems.unshift(...kit);saveBag();resNote="TROUSSE DE DÉBUTANT · ARME, ARMURE ET RELIQUE DANS TON SAC";resNoteUntil=performance.now()+3500}
+ // Interface paysage : commandes séparées de l'équipement, zones tactiles distinctes.
+ if(W>H*1.25){
+  const left= Math.max(12,W*.035), gap=14, leftW=W*.34, rightX=left+leftW+gap, rightW=W-rightX-left;
+  const mm=mhp(),ratio=Math.max(0,Math.min(1,P.hp/mm));
+  panel(left,52,leftW,42,"#69ffad");g.fillStyle="#dce4ff";g.font="800 12px system-ui";g.textAlign="left";g.textBaseline="middle";g.fillText("VIE",left+12,73);
+  const hb=leftW-104;roundedPath(left+48,65,hb,16,8);g.fillStyle="rgba(255,255,255,.08)";g.fill();if(ratio>0){g.fillStyle=P.hp/mm<.3?"#ff5575":"#69ffad";roundedPath(left+48,65,Math.max(5,hb*ratio),16,8);g.fill()}g.fillStyle="#dce4ff";g.textAlign="right";g.font="800 11px system-ui";g.fillText(Math.round(P.hp)+"/"+mm,left+leftW-8,73);
+  const avail=Math.min(dpot,pendingPotions),buyW=(leftW-gap)/2;
+  buttonRect(left,108,leftW,58,"BOIRE UNE POTION",avail>0?"#69ffad":"#5a6486",avail>0?"+30% de vie · ×"+avail+" restante"+(avail>1?"s":""):dpot<1?"Limite de 3 par donjon":"Aucune potion disponible");resHits.push({x:left,y:108,w:leftW,h:58,a:"potion"});
+  const canBuy=coins>=35;buttonRect(left,176,buyW,48,canBuy?"ACHETER · 35 OR":"35 OR","#ffd166");resHits.push({x:left,y:176,w:buyW,h:48,a:"buypot"});
+  const eOk=pendingEssence>0&&P.sup<100;buttonRect(left+buyW+gap,176,buyW,48,eOk?"ÉVEIL · +35%":pendingEssence<1?"SANS ÉCLAT":"JAUGE PLEINE","#c99cff");resHits.push({x:left+buyW+gap,y:176,w:buyW,h:48,a:"essence"});
+  g.textAlign="left";g.textBaseline="middle";g.fillStyle="#9eabc7";g.font="800 11px system-ui";g.fillText("ÉQUIPEMENT · TOUCHE UNE CARTE POUR CHANGER",rightX,62);
+  const slots=[["weapon","ARME","#ff7995"],["armor","ARMURE","#76d8ff"],["relic","RELIQUE","#c08aff"]];
+  const rowGap=6,cardH=Math.max(48,Math.min(62,(H-105-2*rowGap)/3)),startY=78;
+  slots.forEach((sl,i)=>{const x=rightX,y=startY+i*(cardH+rowGap),it=bagItem(bagEquip[sl[0]]);panel(x,y,rightW,cardH,sl[2]);g.textAlign="left";g.textBaseline="middle";g.fillStyle=sl[2];g.font="800 10px system-ui";g.fillText(sl[1],x+12,y+13);g.fillStyle="#dce4ff";g.font="700 11px system-ui";const nm=it?it.name:"— VIDE —";g.fillText(nm.length>38?nm.slice(0,36)+"…":nm,x+88,y+13);if(it){const rk=BAGRANKS[it.rank];g.fillStyle=rk[1];g.font="800 9px system-ui";g.fillText("RANG "+rk[0],x+12,y+cardH-12);g.fillStyle="#9eabc7";g.font="600 9px system-ui";g.fillText(bagStatsTxt(it),x+88,y+cardH-12)}else{g.fillStyle="#9eabc7";g.font="600 9px system-ui";g.fillText("Toucher pour équiper",x+88,y+cardH-12)}resHits.push({x,y,w:rightW,h:cardH,a:"slot",slot:sl[0]})});
+  if(resNote&&performance.now()<resNoteUntil){g.textAlign="center";g.fillStyle="#69ffad";g.font="700 10px system-ui";g.fillText(resNote,left+leftW/2,H-12)}
+  return;
+ }
 if(resNote&&performance.now()<resNoteUntil){g.font="700 12px system-ui";g.fillStyle="#69ffad";g.textAlign="center";g.textBaseline="middle";{let ns=12;const nw=g.measureText(resNote).width;if(nw>W-24){ns=Math.max(8,ns*(W-24)/nw);g.font="700 "+ns+"px system-ui"}}g.fillText(resNote,W/2,62)}
 const mm=mhp(),ratio=Math.max(0,Math.min(1,P.hp/mm)),bw=W-24-70-14;
 panel(12,80,W-24,40,"#69ffad");g.fillStyle="#dce4ff";g.font="800 13px system-ui";g.textAlign="left";g.textBaseline="middle";g.fillText("VIE",24,100);g.fillStyle="rgba(255,255,255,.08)";roundedPath(70,92,bw,16,8);g.fill();if(ratio>0){g.fillStyle=P.hp/mm<.3?"#ff5575":"#69ffad";roundedPath(70,92,Math.max(6,bw*ratio),16,8);g.fill()}g.fillStyle="#dce4ff";g.textAlign="right";g.font="800 12px system-ui";g.fillText(Math.round(P.hp)+" / "+mm,W-24,100);
