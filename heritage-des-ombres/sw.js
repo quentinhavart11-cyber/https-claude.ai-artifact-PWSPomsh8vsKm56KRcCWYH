@@ -1,4 +1,4 @@
-const CV = "ho-v1.0.0";
+const CV = "ho-v1.1.0";
 const ASSETS = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CV).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()).catch(() => {}));
