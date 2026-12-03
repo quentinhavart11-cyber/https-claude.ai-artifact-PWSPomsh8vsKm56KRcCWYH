@@ -21,8 +21,7 @@ const EOLS={getItem:k=>{try{return RAWLS.getItem(eoPfx(k))}catch(_){return null}
 
 window.addEventListener("error",function(ev){const box=document.getElementById("boot-error"),msg=document.getElementById("boot-msg");if(box&&msg){box.style.display="block";msg.textContent=String(ev.message||"Erreur JavaScript");}});
 
-const cv=document.getElementById("c"),S=1400,TOP=240,TAU=6.283;
-var cx=0; // Recovery fallback: prevents an unscoped camera-center reference from stopping the game.let R=Math.random;let g=cv.getContext("2d",{alpha:false}),W,H,DPR,lowq=false,fpsAvg=0;const rawEllipse=g.ellipse.bind(g);g.ellipse=(x,y,rx,ry,rot,a,b)=>rawEllipse(x,y,Math.max(0,Math.abs(rx)),Math.max(0,Math.abs(ry)),rot,a,b);
+const cv=document.getElementById("c"),S=1400,TOP=240,TAU=6.283;let R=Math.random;let g=cv.getContext("2d",{alpha:false}),W,H,DPR,lowq=false,fpsAvg=0;const rawEllipse=g.ellipse.bind(g);g.ellipse=(x,y,rx,ry,rot,a,b)=>rawEllipse(x,y,Math.max(0,Math.abs(rx)),Math.max(0,Math.abs(ry)),rot,a,b);
 let prefOrient=(()=>{try{const v=EOLS.getItem("eoOrient");return v==="portrait"||v==="paysage"?v:"auto"}catch(e){return "auto"}})();
 function applyOrient(){try{const so=typeof screen!=="undefined"&&screen.orientation;if(prefOrient==="paysage"){const el=document.documentElement;if(!document.fullscreenElement&&el&&el.requestFullscreen){el.requestFullscreen().then(()=>{if(so&&so.lock)so.lock("landscape").catch(()=>{})}).catch(()=>{})}else if(so&&so.lock)so.lock("landscape").catch(()=>{})}else if(prefOrient==="portrait"){if(so&&so.lock)so.lock("portrait").catch(()=>{});if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(()=>{})}else{if(so&&so.unlock)so.unlock();if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(()=>{})}}catch(_){}}
 if(prefOrient!=="auto"){try{applyOrient()}catch(_){}}
@@ -505,8 +504,8 @@ function attack(a){const k=CHS[CH].k,d=dmg()*(P.pw>0?1.5:1);P.ap=1;P.fa=a;P.f=Ma
 function aimAngle(){return Number.isFinite(skillAim.a)?skillAim.a:(Number.isFinite(P.fa)?P.fa:0)}
 function usePotion(){if(state!=="play"&&state!=="pause"&&state!=="res")return;if(!P)return;if(P.hp>=mhp()){if(state==="play"){msg="VIE DÉJÀ PLEINE";mT=1.4}return}if(pendingPotions<1){if(state==="play"){msg="PLUS DE POTION · ACHÈTE-EN EN BOUTIQUE";mT=1.8}return}if(dpot<1){if(state==="play"){msg="LIMITE · 3 POTIONS PAR DONJON";mT=1.8}return}dpot--;pendingPotions--;try{EOLS.setItem("eoPotions",String(pendingPotions))}catch(_){}const left=Math.min(dpot,pendingPotions);P.hp=Math.min(mhp(),P.hp+mhp()*.30);fx({k:"ring",x:P.x,y:P.y,r:150,l:.5,c:"#69ffad"});burst(P.x,P.y,"#69ffad",16);msg="POTION · +30% DE VIE";mT=1.4;sysMsg("[SYSTÈME]","Potion utilisée · "+left+" restante"+(left>1?"s":""));sndBlip();saveCheckpoint(true);}
 function executeSkillAim(kind,a){if(Number.isFinite(a))P.fa=a;if(kind==="awakening")eveil();else gadget();}
-function startSkillAim(kind,e){const pt=pointerPos(e);skillAim.id=e.pointerId;skillAim.kind=kind;skillAim.startX=pt.x;skillAim.startY=pt.y;skillAim.a=P.fa;skillAim.drag=false;}
-function moveSkillAim(e){if(skillAim.id!==e.pointerId)return;const pt=pointerPos(e),dx=pt.x-skillAim.startX,dy=pt.y-skillAim.startY;if(Math.hypot(dx,dy)>18){skillAim.drag=true;skillAim.a=Math.atan2(dy,dx);P.fa=skillAim.a;}}
+function startSkillAim(kind,e){skillAim.id=e.pointerId;skillAim.kind=kind;skillAim.startX=e.clientX;skillAim.startY=e.clientY;skillAim.a=P.fa;skillAim.drag=false;}
+function moveSkillAim(e){if(skillAim.id!==e.pointerId)return;const dx=e.clientX-skillAim.startX,dy=e.clientY-skillAim.startY;if(Math.hypot(dx,dy)>18){skillAim.drag=true;skillAim.a=Math.atan2(dy,dx);P.fa=skillAim.a;}}
 function finishSkillAim(e){if(skillAim.id!==e.pointerId)return;const kind=skillAim.kind,a=skillAim.drag?skillAim.a:P.fa;skillAim.id=null;skillAim.kind=null;skillAim.drag=false;if(state==="play"&&duelIntroT<=0)executeSkillAim(kind,a);}
 function clearAimTouch(){atk=null;skillAim.id=null;skillAim.kind=null;skillAim.drag=false;joy.on=false;joy.id=null;joy.dx=0;joy.dy=0;}
 function eveil(){
@@ -776,13 +775,13 @@ g.fillStyle="#cfd8f5";g.font="700 10px system-ui";g.textAlign="left";g.fillText(
 const boostCount=secretBoostClaims.filter(Boolean).length;if(boostCount>0){g.fillStyle="#d7c7ff";g.font="600 10px system-ui";g.textAlign="left";g.fillText(`RELIQUES ${boostCount}/10 · +${Math.round(secretDamageBonus()*100)}% dégâts · +${Math.round(secretSpeedBonus()*100)}% vitesse`,12,72);}g.textAlign="right";g.fillText(towerChallenge?`BOSS ${Math.max(1,towerStage)} / 5`:secretBossChallenge?`ARÈNE ${secretBossIndex+1} / 10`:`VAGUE ${wave}  /  RECORD ${best}`,W-12,20);{const rt=rpTier(rp+(netRole==="guest"?0:runRp));g.font="800 10px system-ui";g.textAlign="right";g.fillStyle=rt[2];g.fillText("◆ "+rt[1]+" · "+(rp+(netRole==="guest"?0:runRp))+" RP",W-12,36);if(waveAffix){g.font="700 10px system-ui";g.fillStyle="#ffb09a";g.fillText("⚠ "+waveAffix.n+" · "+waveAffix.d,W-12,88);}}g.textAlign="center";g.fillStyle=currentWorld().accent;g.font="800 12px system-ui";g.fillText(towerChallenge?"LA TOUR DE L’ENFER":secretBossChallenge?"ARÈNES DES BOSS":"MONDE "+(worldIndex()+1)+" · "+currentWorld().short,W/2,18);drawFinalBossHUD();buttonRect(W-66,42,54,30,"Ⅱ","#8bbaff");
  btn(AB(),P.awCD>0?"⏳":P.sup>=100?"ÉVEIL":Math.floor(P.sup)+"%","#ffd166",P.awCD>0?1-P.awCD/12:P.sup/100,P.sup>=100&&P.awCD<=0);btn(DB(),["K","L","M","N","O","P"][CH]+" "+P.gc,HC[CH],1-Math.max(0,P.dcd/5),P.dcd<=0&&P.gc>0);btn(TB(),"ATK",CH==0?"#ff4d6d":CH==1?"#8effbb":CH==2?"#bd8aff":"#9d7bff",1,true);if(pendingPotions>0&&netRole!=="guest"){btn(PB(),"✚ ×"+Math.min(dpot,pendingPotions),"#69ffad",1,dpot>0);g.fillStyle="#9eabc7";g.font="700 9px system-ui";g.textAlign="center";g.textBaseline="middle";g.fillText("POTION",PB().x,PB().y+PB().r+11);}
  for(let i=0;i<3;i++){g.fillStyle=i<P.am?"#ffd166":"#30334e";g.fillRect(TB().x-42+i*29,TB().y-TB().r-13,25,6)}
- if(atk){const a=atk.cur||0,kA=CHS[CH].k,cc=["#ff5575","#8effbb","#bd8aff","#9d7bff","#9fb4d8","#ff8c3a"][CH]||"#bd8aff",px=P.x-cx,py=P.y-cy-24,dx=Math.cos(a),dy=Math.sin(a),nx=-dy,ny=dx;g.save();g.strokeStyle=cc;g.lineWidth=2;
+ if(atk){const a=atk.cur||0,kA=CHS[CH].k,cc=["#ff5575","#8effbb","#bd8aff","#9d7bff","#9fb4d8","#ff8c3a"][CH]||"#bd8aff",cx=Math.max(0,Math.min(S-W,P.x-W/2)),cy=Math.max(0,Math.min(S-H,P.y-H/2+40)),px=P.x-cx,py=P.y-cy-24,dx=Math.cos(a),dy=Math.sin(a),nx=-dy,ny=dx;g.save();g.strokeStyle=cc;g.lineWidth=2;
   if(kA==1){const rng=738,w2=26;g.globalAlpha=.3;g.beginPath();g.moveTo(px+dx*26+nx*w2,py+dy*26+ny*w2);g.lineTo(px+dx*rng+nx*w2,py+dy*rng+ny*w2);g.arc(px+dx*rng,py+dy*rng,w2,a-Math.PI/2,a+Math.PI/2);g.lineTo(px+dx*26-nx*w2,py+dy*26-ny*w2);g.stroke();g.globalAlpha=.05;g.fillStyle=cc;g.beginPath();g.moveTo(px+dx*26,py+dy*26);g.arc(px+dx*rng,py+dy*rng,w2,a-Math.PI/2,a+Math.PI/2);g.closePath();g.fill()}
   else if(kA==2){const rng=564,w2=18;g.globalAlpha=.3;g.beginPath();g.moveTo(px+dx*26+nx*w2,py+dy*26+ny*w2);g.lineTo(px+dx*rng+nx*w2,py+dy*rng+ny*w2);g.lineTo(px+dx*rng-nx*w2,py+dy*rng-ny*w2);g.lineTo(px+dx*26-nx*w2,py+dy*26-ny*w2);g.closePath();g.stroke();g.setLineDash([10,8]);g.beginPath();g.arc(px+dx*rng,py+dy*rng,100,0,TAU);g.stroke();g.setLineDash([]);g.globalAlpha=.05;g.fillStyle=cc;g.beginPath();g.arc(px+dx*rng,py+dy*rng,100,0,TAU);g.fill()}
   else{const rng=kA==0?125:(kA===4?165+45*(spPwr[4]||0):165),hw=kA==0?1.25:1.6;g.globalAlpha=.06;g.fillStyle=cc;g.beginPath();g.moveTo(px,py);g.arc(px,py,rng,a-hw,a+hw);g.closePath();g.fill();g.globalAlpha=.34;g.beginPath();g.moveTo(px,py);g.arc(px,py,rng,a-hw,a+hw);g.closePath();g.stroke()}
   g.restore()}
  if(P.pw>0){g.strokeStyle="rgba(255,220,130,.4)";g.lineWidth=2;for(let i=0;i<30;i++){const a=i/30*TAU+T,r1=Math.min(W,H)*.45,r2=Math.hypot(W,H)*.55;g.beginPath();g.moveTo(W/2+Math.cos(a)*r1,H/2+Math.sin(a)*r1);g.lineTo(W/2+Math.cos(a)*r2,H/2+Math.sin(a)*r2);g.stroke()}}
- if(skillAim.id!==null&&skillAim.drag){const a=skillAim.a,kc=CHS[CH].k,aw=skillAim.kind==="awakening",sc=aw?"#ffd166":"#8effbb",px=P.x-cx,py=P.y-cy-24;g.save();g.strokeStyle=sc;g.fillStyle=sc;g.lineWidth=2;
+ if(skillAim.id!==null&&skillAim.drag){const a=skillAim.a,kc=CHS[CH].k,aw=skillAim.kind==="awakening",sc=aw?"#ffd166":"#8effbb",cx=Math.max(0,Math.min(S-W,P.x-W/2)),cy=Math.max(0,Math.min(S-H,P.y-H/2+40)),px=P.x-cx,py=P.y-cy-24;g.save();g.strokeStyle=sc;g.fillStyle=sc;g.lineWidth=2;
   const lane=(len,w2,tc)=>{const dx=Math.cos(a),dy=Math.sin(a),nx=-dy,ny=dx;g.globalAlpha=.3;g.beginPath();g.moveTo(px+dx*26+nx*w2,py+dy*26+ny*w2);g.lineTo(px+dx*len+nx*w2,py+dy*len+ny*w2);g.lineTo(px+dx*len-nx*w2,py+dy*len-ny*w2);g.lineTo(px+dx*26-nx*w2,py+dy*26-ny*w2);g.closePath();g.stroke();g.globalAlpha=.05;g.fill();if(tc){g.globalAlpha=.3;g.setLineDash([10,8]);g.beginPath();g.arc(px+dx*len,py+dy*len,tc,0,TAU);g.stroke();g.setLineDash([]);g.globalAlpha=.05;g.beginPath();g.arc(px+dx*len,py+dy*len,tc,0,TAU);g.fill()}};
   const cone=(r,hw)=>{g.globalAlpha=.05;g.beginPath();g.moveTo(px,py);g.arc(px,py,r,a-hw,a+hw);g.closePath();g.fill();g.globalAlpha=.32;g.beginPath();g.moveTo(px,py);g.arc(px,py,r,a-hw,a+hw);g.closePath();g.stroke()};
   const self=(r)=>{g.globalAlpha=.06;g.beginPath();g.arc(px,py,r,0,TAU);g.fill();g.globalAlpha=.32;g.beginPath();g.arc(px,py,r,0,TAU);g.stroke()};
@@ -1049,49 +1048,6 @@ function shopCard(r,y){const it=r.it,w=r.w,h=r.h,rc=RAR[it.tag]||it.color,can=co
  g.restore()}
 function resMenu(){resHits=[];g.fillStyle="rgba(2,4,14,.97)";g.fillRect(0,0,W,H);textGlow("RESSOURCES",W/2,31,Math.min(22,W*.058),"#9fe8bb");roundedPath(12,15,88,32,16);g.fillStyle="#0a0f22";g.fill();g.lineWidth=1.5;g.strokeStyle="rgba(150,170,220,.4)";g.stroke();g.fillStyle="#dce4ff";g.font="800 13px system-ui";g.textAlign="center";g.textBaseline="middle";g.fillText("‹ RETOUR",56,31);resHits.push({x:12,y:15,w:88,h:32,a:"back"});g.fillStyle="#ffd166";g.font="800 13px system-ui";g.textAlign="right";g.textBaseline="middle";g.fillText("\u25c6 "+fmtN(coins),W-16,31);
 if(!bagItems.length&&!bagEquip.weapon&&!bagEquip.armor&&!bagEquip.relic){const mkKit=sl=>{let it;do{it=rollItem(1)}while(it.slot!==sl);return it};const kit=[mkKit("weapon"),mkKit("armor"),mkKit("relic")];bagItems.unshift(...kit);saveBag();resNote="TROUSSE DE DÉBUTANT · ARME, ARMURE ET RELIQUE DANS TON SAC";resNoteUntil=performance.now()+3500}
- // Interface paysage : deux colonnes nettes, avec de vraies grandes zones tactiles.
- if(W>H*1.05){
-  const pad=Math.max(14,W*.035), gap=18, leftW=Math.min(W*.36,Math.max(260,W*.32));
-  const rightX=pad+leftW+gap, rightW=W-rightX-pad;
-  const mm=mhp(),ratio=Math.max(0,Math.min(1,P.hp/mm));
-  g.textAlign="left";g.textBaseline="middle";
-  // Colonne gauche : vie et consommables.
-  panel(pad,58,leftW,58,"#69ffad");
-  g.fillStyle="#dce4ff";g.font="800 13px system-ui";g.fillText("VIE",pad+14,87);
-  const hb=leftW-112;roundedPath(pad+52,78,hb,18,9);g.fillStyle="rgba(255,255,255,.08)";g.fill();
-  if(ratio>0){g.fillStyle=P.hp/mm<.3?"#ff5575":"#69ffad";roundedPath(pad+52,78,Math.max(5,hb*ratio),18,9);g.fill()}
-  g.fillStyle="#dce4ff";g.textAlign="right";g.font="800 12px system-ui";g.fillText(Math.round(P.hp)+" / "+mm,pad+leftW-12,87);
-  const avail=Math.min(dpot,pendingPotions),buyW=(leftW-12)/2;
-  buttonRect(pad,132,leftW,72,"BOIRE UNE POTION",avail>0?"#69ffad":"#5a6486",avail>0?"+30% de vie · ×"+avail+" restante"+(avail>1?"s":""):dpot<1?"Limite de 3 par donjon":"Aucune potion disponible");
-  resHits.push({x:pad,y:132,w:leftW,h:72,a:"potion"});
-  const canBuy=coins>=35;
-  buttonRect(pad,218,buyW,64,canBuy?"ACHETER POTION · 35 OR":"35 OR",canBuy?"#ffd166":"#5a6486");
-  resHits.push({x:pad,y:218,w:buyW,h:64,a:"buypot"});
-  const eOk=pendingEssence>0&&P.sup<100;
-  buttonRect(pad+buyW+12,218,buyW,64,eOk?"ÉVEIL · +35%":pendingEssence<1?"SANS ÉCLAT":"JAUGE PLEINE","#c99cff");
-  resHits.push({x:pad+buyW+12,y:218,w:buyW,h:64,a:"essence"});
-  // Colonne droite : trois cartes empilées, sans chevauchement.
-  g.textAlign="left";g.fillStyle="#9eabc7";g.font="800 12px system-ui";
-  g.fillText("ÉQUIPEMENT · TOUCHE UNE CARTE POUR MODIFIER",rightX,68);
-  const slots=[["weapon","ARME","#ff7995"],["armor","ARMURE","#76d8ff"],["relic","RELIQUE","#c08aff"]];
-  const startY=94, rowGap=10, cardH=Math.max(76,Math.min(132,(H-startY-28-2*rowGap)/3));
-  slots.forEach((sl,i)=>{
-   const x=rightX,y=startY+i*(cardH+rowGap),it=bagItem(bagEquip[sl[0]]);
-   panel(x,y,rightW,cardH,sl[2]);
-   g.textAlign="left";g.textBaseline="middle";g.fillStyle=sl[2];g.font="900 12px system-ui";g.fillText(sl[1],x+16,y+cardH*.30);
-   const nm=it?it.name:"— VIDE —";
-   g.fillStyle="#e8edff";g.font="700 13px system-ui";
-   const maxChars=Math.max(14,Math.floor((rightW-150)/7));
-   g.fillText(nm.length>maxChars?nm.slice(0,maxChars-1)+"…":nm,x+112,y+cardH*.30);
-   if(it){
-    const rk=BAGRANKS[it.rank];g.fillStyle=rk[1];g.font="800 11px system-ui";g.fillText("RANG "+rk[0],x+16,y+cardH*.70);
-    g.fillStyle="#aebbdc";g.font="600 11px system-ui";g.fillText(bagStatsTxt(it),x+112,y+cardH*.70);
-   }else{g.fillStyle="#aebbdc";g.font="600 11px system-ui";g.fillText("Toucher pour choisir un objet",x+112,y+cardH*.70)}
-   resHits.push({x,y,w:rightW,h:cardH,a:"slot",slot:sl[0]});
-  });
-  if(resNote&&performance.now()<resNoteUntil){g.textAlign="center";g.fillStyle="#69ffad";g.font="700 11px system-ui";g.fillText(resNote,W/2,H-12)}
-  return;
- }
 if(resNote&&performance.now()<resNoteUntil){g.font="700 12px system-ui";g.fillStyle="#69ffad";g.textAlign="center";g.textBaseline="middle";{let ns=12;const nw=g.measureText(resNote).width;if(nw>W-24){ns=Math.max(8,ns*(W-24)/nw);g.font="700 "+ns+"px system-ui"}}g.fillText(resNote,W/2,62)}
 const mm=mhp(),ratio=Math.max(0,Math.min(1,P.hp/mm)),bw=W-24-70-14;
 panel(12,80,W-24,40,"#69ffad");g.fillStyle="#dce4ff";g.font="800 13px system-ui";g.textAlign="left";g.textBaseline="middle";g.fillText("VIE",24,100);g.fillStyle="rgba(255,255,255,.08)";roundedPath(70,92,bw,16,8);g.fill();if(ratio>0){g.fillStyle=P.hp/mm<.3?"#ff5575":"#69ffad";roundedPath(70,92,Math.max(6,bw*ratio),16,8);g.fill()}g.fillStyle="#dce4ff";g.textAlign="right";g.font="800 12px system-ui";g.fillText(Math.round(P.hp)+" / "+mm,W-24,100);
@@ -1195,9 +1151,8 @@ function subMenu(){
  buttonRect(15,H*.645,W-30,Math.min(48,H*.095),"ORIENTATION : "+({auto:"AUTO",portrait:"PORTRAIT",paysage:"PAYSAGE"})[prefOrient],"#7ec8ff",IS_IOS?"Sur iPhone : tourne ton t\u00e9l\u00e9phone, le jeu suit":"Portrait, paysage ou comme ton t\u00e9l\u00e9phone");
  buttonRect(15,H*.75,W-30,Math.min(44,H*.09),"CHANGER DE JOUEUR \u00b7 PSEUDO + CODE","#ff9a8a","Chacun garde sa partie sur ce t\u00e9l\u00e9phone");
  buttonRect(15,H*.855,W-30,Math.min(48,H*.095),"RETOUR AU MENU","#8c75ff")}
-const pointerPos=e=>{const r=cv.getBoundingClientRect();return {x:(e.clientX-r.left)*(W/r.width),y:(e.clientY-r.top)*(H/r.height)}};
 const hit=(b,x,y)=>Math.hypot(x-b.x,y-b.y)<b.r+12;
-cv.addEventListener("pointerdown",e=>{e.preventDefault();const {x,y}=pointerPos(e);if(!playerName){return;}
+cv.addEventListener("pointerdown",e=>{e.preventDefault();const x=e.clientX,y=e.clientY;if(!playerName){return;}
  // Navigation is handled before gameplay controls, so menus are reliably tappable.
  if(state==="menu"){
    if(x>=12&&x<=168&&y>=12&&y<=64){state="profile";profScroll=0;profView=-1;return;}
@@ -1223,7 +1178,7 @@ cv.addEventListener("pointerdown",e=>{e.preventDefault();const {x,y}=pointerPos(
  else if(hit(AB(),x,y)&&duelIntroT<=0)startSkillAim("awakening",e);else if(hit(DB(),x,y)&&duelIntroT<=0)startSkillAim("gadget",e);else if(hit(PB(),x,y)){if(netRole==="guest"){if(state!=="play"||!P)return;if(P.hp>=P.mh){msg="VIE DÉJÀ PLEINE";mT=1.4;return}if(pendingPotions<1||dpot<1){msg=pendingPotions<1?"PLUS DE POTION · ACHÈTE-EN EN BOUTIQUE":"LIMITE · 3 POTIONS PAR DONJON";mT=1.8;return}dpot--;pendingPotions--;try{EOLS.setItem("eoPotions",String(pendingPotions))}catch(_){}netSend({type:"input",mx:0,my:0,fire:null,pot:1});msg="POTION · +30% DE VIE";mT=1.2;}else usePotion();}
  else if(!joy.on&&x<W*.6){joy.on=true;joy.id=e.pointerId;joy.ox=x;joy.oy=y;joy.dx=joy.dy=0}
 });
-cv.addEventListener("pointermove",e=>{shopMove(e);profMove(e);bagMove(e);arMove(e);if(joy.on&&e.pointerId==joy.id){const pt=pointerPos(e);joy.dx=(pt.x-joy.ox)/45;joy.dy=(pt.y-joy.oy)/45}if(skillAim.id===e.pointerId)moveSkillAim(e);if(atk&&e.pointerId==atk.id){const pt=pointerPos(e),t=TB(),dx=pt.x-t.x,dy=pt.y-t.y;if(Math.hypot(dx,dy)>16){atk.aim=true;atk.a=Math.atan2(dy,dx)}}});
+cv.addEventListener("pointermove",e=>{shopMove(e);profMove(e);bagMove(e);arMove(e);if(joy.on&&e.pointerId==joy.id){joy.dx=(e.clientX-joy.ox)/45;joy.dy=(e.clientY-joy.oy)/45}if(skillAim.id===e.pointerId)moveSkillAim(e);if(atk&&e.pointerId==atk.id){const t=TB(),dx=e.clientX-t.x,dy=e.clientY-t.y;if(Math.hypot(dx,dy)>16){atk.aim=true;atk.a=Math.atan2(dy,dx)}}});
 const up=e=>{if(state==="select"&&selDrag&&selDrag.id===e.pointerId){const dx=e.clientX-selDrag.x;selDrag=null;if(Math.abs(dx)>60)selIdx=Math.max(0,Math.min(CHS.length-1,selIdx+(dx<0?1:-1)));return;}if(state==="shop"&&shopPointer&&shopPointer.id===e.pointerId){shopUp(e);return;}if(state==="profile"&&profPtr&&profPtr.id===e.pointerId){profUp(e);return;}if(state==="arsenal"&&arPtr&&arPtr.id===e.pointerId){arUp(e);return;}if(state==="bag"&&bagPtr&&bagPtr.id===e.pointerId){bagUp(e);return;}shopPointer=null;shopMoved=false;if(joy.on&&e.pointerId==joy.id)joy.on=false;if(skillAim.id===e.pointerId)finishSkillAim(e);if(atk&&e.pointerId==atk.id){if(state=="play"&&duelIntroT<=0&&P.am>=1){if(netRole==="guest"){const t2=nearest();const fa2=atk.aim?atk.a:(atk.cur!==undefined&&atk.cur!==null?atk.cur:(t2?Math.atan2(t2.y-P.y,t2.x-P.x):(Number.isFinite(P.fa)?P.fa:0)));netInput.fire=fa2;P.ap=1;P.f=Math.cos(fa2)>=0?1:-1;}else{P.am--;attack(atk.cur||P.fa)}}atk=null}};cv.addEventListener("pointerup",up);cv.addEventListener("pointercancel",up);cv.addEventListener("lostpointercapture",e=>{if(atk&&atk.id===e.pointerId)atk=null;if(skillAim.id===e.pointerId){skillAim.id=null;skillAim.kind=null;skillAim.drag=false;}if(joy.on&&joy.id===e.pointerId)joy.on=false;});addEventListener("blur",clearAimTouch);document.addEventListener("visibilitychange",()=>{if(document.hidden)clearAimTouch()});
 addEventListener("keydown",e=>{const k=e.key.toLowerCase();K[k]=true;if(k=="escape"){if(state=="play"){state="pause";pauseLocal=true}else if(state=="pause"){state="play";pauseLocal=false}else if(state=="worlds"||state=="shop"||state=="arsenal"||state=="settings"||state=="select"||state=="profile"||state=="bag"||state=="duelend")state="menu";return}if(k=="enter"&&state=="menu"){state="select";return}if(k=="enter"&&state=="over"){state="menu";return}if(k=="enter"&&state=="chest"){if(chestOpened)continueAfterChest();else openSecretChest();return}if(k==" ")eveil();if(k=="shift"||k=="e")gadget();if(k=="f"&&state=="play"&&P.am>=1){if(netRole==="guest"){const t2=nearest();const fa2=t2?Math.atan2(t2.y-P.y,t2.x-P.x):(Number.isFinite(P.fa)?P.fa:0);netInput.fire=fa2;P.ap=1;P.f=Math.cos(fa2)>=0?1:-1;}else{const t=nearest();P.am--;attack(t?Math.atan2(t.y-P.y,t.x-P.x):P.fa)}}});addEventListener("keyup",e=>K[e.key.toLowerCase()]=false);
 // --- Coop en ligne : simulation autoritaire sur l'hôte, invité contrôlé via WebRTC (Trystero, sans serveur) ---
