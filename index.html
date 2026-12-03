@@ -21,7 +21,8 @@ const EOLS={getItem:k=>{try{return RAWLS.getItem(eoPfx(k))}catch(_){return null}
 
 window.addEventListener("error",function(ev){const box=document.getElementById("boot-error"),msg=document.getElementById("boot-msg");if(box&&msg){box.style.display="block";msg.textContent=String(ev.message||"Erreur JavaScript");}});
 
-const cv=document.getElementById("c"),S=1400,TOP=240,TAU=6.283;let R=Math.random;let g=cv.getContext("2d",{alpha:false}),W,H,DPR,lowq=false,fpsAvg=0;const rawEllipse=g.ellipse.bind(g);g.ellipse=(x,y,rx,ry,rot,a,b)=>rawEllipse(x,y,Math.max(0,Math.abs(rx)),Math.max(0,Math.abs(ry)),rot,a,b);
+const cv=document.getElementById("c"),S=1400,TOP=240,TAU=6.283;
+var cx=0; // Recovery fallback: prevents an unscoped camera-center reference from stopping the game.let R=Math.random;let g=cv.getContext("2d",{alpha:false}),W,H,DPR,lowq=false,fpsAvg=0;const rawEllipse=g.ellipse.bind(g);g.ellipse=(x,y,rx,ry,rot,a,b)=>rawEllipse(x,y,Math.max(0,Math.abs(rx)),Math.max(0,Math.abs(ry)),rot,a,b);
 let prefOrient=(()=>{try{const v=EOLS.getItem("eoOrient");return v==="portrait"||v==="paysage"?v:"auto"}catch(e){return "auto"}})();
 function applyOrient(){try{const so=typeof screen!=="undefined"&&screen.orientation;if(prefOrient==="paysage"){const el=document.documentElement;if(!document.fullscreenElement&&el&&el.requestFullscreen){el.requestFullscreen().then(()=>{if(so&&so.lock)so.lock("landscape").catch(()=>{})}).catch(()=>{})}else if(so&&so.lock)so.lock("landscape").catch(()=>{})}else if(prefOrient==="portrait"){if(so&&so.lock)so.lock("portrait").catch(()=>{});if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(()=>{})}else{if(so&&so.unlock)so.unlock();if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(()=>{})}}catch(_){}}
 if(prefOrient!=="auto"){try{applyOrient()}catch(_){}}
