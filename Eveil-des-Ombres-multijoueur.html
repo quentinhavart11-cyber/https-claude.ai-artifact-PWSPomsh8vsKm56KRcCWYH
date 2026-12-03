@@ -885,7 +885,7 @@ function arMenu(){
   hdr("SPÉCIALISATION \u00b7 "+CHS[k].nm.toUpperCase(),"#c792ff");y+=40;
   roundedPath(pad,y,W-pad*2,84,12);g.fillStyle=sv>0?"rgba(199,146,255,.10)":"rgba(255,255,255,.04)";g.fill();g.lineWidth=1.5;g.strokeStyle=sv>0?"#c792ff":"rgba(140,160,220,.22)";g.stroke();
   g.textAlign="left";g.textBaseline="middle";g.fillStyle="#fff";g.font="800 11px system-ui";
-  const _spT=lk?"DÉBLOQUÉ AU NIVEAU 10":(sv>0?"VOIE ACTIVE \u00b7 "+SPEC[k][(sv-1)*2]:"CHOISIS TA VOIE");
+  const _spT=lk?"DÉBLOQUÉ AU NIVEAU 10":(sv>0?"VOIE ACTIVE \u00b7 "+SPEC[k][(sv-1)*2]+" \u00b7 "+SPEC[k][(sv-1)*2+1]:"CHOISIS TA VOIE");
   fitT(_spT,W-pad*2-28,11,"800");g.fillText(_spT,pad+14,y+16);
   g.fillStyle="#8e9cc2";g.font="600 9px system-ui";
   const _spD=lk?"LES VOIES S\u2019OUVRENT AU NIVEAU 10":(sv>0?"CHANGEMENT GRATUIT \u00b7 A TOUT MOMENT":"BONUS PERMANENT \u00b7 2 VOIES EXCLUSIVES");
@@ -894,10 +894,11 @@ function arMenu(){
   [1,2].forEach(si=>{const on=sv===si,can=!lk,bx=pad+14+(si-1)*(bw+12);
    roundedPath(bx,y+42,bw,30,10);g.fillStyle=on?"rgba(199,146,255,.22)":(can?"rgba(255,255,255,.06)":"rgba(255,255,255,.03)");g.fill();g.strokeStyle=on?"#c792ff":(can?"rgba(199,146,255,.5)":"rgba(140,160,220,.18)");g.stroke();
    g.fillStyle=on?"#e6d5ff":(can?"#d9c7ff":"#5d6b93");g.font="800 9px system-ui";g.textAlign="center";
-   const _bl=lk?"NIV.10":SPEC[k][(si-1)*2];
-   fitT(_bl,bw-8,9,"800");g.fillText(_bl,bx+bw/2,y+57);
-   arHits.push({x:bx,y:y+42,w:bw,h:30,a:"sp"+si,k})});
-  y+=94}
+   const _bl=lk?"NIV.10":SPEC[k][(si-1)*2],_ef=lk?"":SPEC[k][(si-1)*2+1];
+   fitT(_bl,bw-8,9,"800");g.fillText(_bl,bx+bw/2,y+55);
+   if(_ef){g.fillStyle=on?"#8effbb":"#7ba88a";g.font="700 8px system-ui";fitT(_ef,bw-8,8,"700");g.fillText(_ef,bx+bw/2,y+70)}
+   arHits.push({x:bx,y:y+42,w:bw,h:44,a:"sp"+si,k})});
+  y+=98}
  {const k=arSel;hdr("GADGETS · "+CHS[k].nm.toUpperCase(),"#7ec8ff");y+=40;
   GADS[k].forEach((gd,gi)=>{
    const locked=heroLevel(k)<gd.lv,eq=(gsel[k]||0)===gi;
@@ -1432,4 +1433,4 @@ playerName=n;gate.style.display="none";});
 [["nickname"],["passcode"],["nickname-c"],["passcode-c"]].forEach(pr=>gv2(pr[0]).addEventListener("input",()=>gateErr("")));reset();state="menu";let last=performance.now();
 try{draw()}catch(err){safeError=String(err&&err.message||err);console.error("Initial render failed",err);const box=document.getElementById("boot-error"),msg=document.getElementById("boot-msg");if(box&&msg){box.style.display="block";msg.textContent=safeError;}}
 (function loop(t){const raw=(t-last)/1000;const dt=Math.min(.04,Math.max(0,raw));last=t;try{presUpdate(dt)}catch(_){}musicUpdate();fpsAvg=fpsAvg?fpsAvg*.95+raw*.05:raw;if(!lowq&&fpsAvg>.055)lowq=true;else if(lowq&&fpsAvg<.033)lowq=false;try{if(!safeError){if(state!=="play")clearAimTouch();if(freeze>0){freeze-=dt;upd(dt*.12)}else upd(dt);if(state==="play"||state==="pause"||state==="reward"||state==="transition"){autosaveTimer+=dt;if(autosaveTimer>=8){autosaveTimer=0;saveCheckpoint();saveStats();}}draw();if(IS_IOS&&prefOrient!=="auto"&&((prefOrient==="paysage"&&W<H)||(prefOrient==="portrait"&&W>H)))drawRotHint();if(state==="play"||state==="pause"){g.setTransform(DPR,0,0,DPR,0,0);drawVig();}}}catch(err){console.error("Game safe recovery",err);safeError=String(err&&err.message||err);state="pause";try{g.setTransform(DPR,0,0,DPR,0,0);g.fillStyle="#050713";g.fillRect(0,0,W,H);panel(W*.08,H*.22,W*.84,H*.55,"#ffb65c");textGlow("PAUSE DE SÉCURITÉ",W/2,H*.34,Math.min(27,W*.08),"#ffb65c");g.fillStyle="#e4e9ff";g.font="14px system-ui";g.textAlign="center";g.fillText("La partie est conservée. Recharge seulement si nécessaire.",W/2,H*.44);g.fillText("Erreur : "+safeError.slice(0,90),W/2,H*.51);buttonRect(W*.18,H*.59,W*.64,52,"REPRENDRE","#78d8ff");}catch(_){}}requestAnimationFrame(loop)})(last);
-</script><script>if("serviceWorker" in navigator){try{navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(_){}}</script><div id="game-version" style="position:fixed;bottom:5px;right:9px;color:#525e83;font:700 10px system-ui;letter-spacing:1px;z-index:120;pointer-events:none;text-shadow:0 1px 2px #000">ANNEXE · V57.4</div></body></html>
+</script><script>if("serviceWorker" in navigator){try{navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(_){}}</script><div id="game-version" style="position:fixed;bottom:5px;right:9px;color:#525e83;font:700 10px system-ui;letter-spacing:1px;z-index:120;pointer-events:none;text-shadow:0 1px 2px #000">ANNEXE · V57.5</div></body></html>
