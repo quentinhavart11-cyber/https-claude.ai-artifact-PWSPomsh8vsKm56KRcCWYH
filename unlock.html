@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Éveil des Ombres · Compte Spécial</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#0b0e17;color:#e6ebff;font-family:system-ui,-apple-system,sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:18px}
+  .card{width:100%;max-width:430px;background:#12172a;border:1px solid #2a3355;border-radius:18px;padding:26px 22px;box-shadow:0 12px 44px rgba(0,0,0,.55)}
+  h1{font-size:20px;letter-spacing:1px;color:#c9b4ff;text-align:center;margin-bottom:4px}
+  .sub{text-align:center;color:#8e9cc4;font-size:12px;margin-bottom:20px}
+  .btn{display:block;width:100%;padding:15px;border:none;border-radius:12px;font-size:16px;font-weight:800;letter-spacing:1px;cursor:pointer}
+  .main{background:linear-gradient(135deg,#8c5cff,#5c8aff);color:#fff}
+  .play{background:#12291e;color:#b8ffd9;border:1px solid #46a878;text-decoration:none;text-align:center;margin-top:12px;display:none}
+  .log{margin-top:16px;background:#0b0e17;border:1px solid #232b47;border-radius:10px;padding:12px;font-size:12px;line-height:1.75;color:#9fb0d8;max-height:240px;overflow:auto;display:none;white-space:pre-wrap}
+  .ok{color:#7dffab}.warn{color:#ffd166}
+  .creds{margin-top:16px;display:none;background:#1a1230;border:1px solid #6b4bd6;border-radius:12px;padding:14px;text-align:center}
+  .creds b{color:#ffd166;font-size:15px;letter-spacing:.5px}
+  .creds .lbl{color:#8e9cc4;font-size:11px;margin-top:8px}
+  .note{margin-top:14px;color:#6f7ba0;font-size:11px;text-align:center;line-height:1.6}
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>⚡ ÉVEIL DES OMBRES</h1>
+  <div class="sub">COMPTE SPÉCIAL · TOUT DÉBLOQUÉ · JEU TERMINÉ</div>
+  <button class="btn main" id="go">CRÉER MON COMPTE SPÉCIAL</button>
+  <a class="btn play" id="play" href="./index.html">▶ OUVRIR LE JEU</a>
+  <div class="creds" id="creds">
+    <div class="lbl">TON PSEUDO</div><b id="cp"></b>
+    <div class="lbl">TON CODE SECRET</div><b id="cc"></b>
+  </div>
+  <div class="log" id="log"></div>
+  <div class="note">Cette page prépare ton compte directement dans ton navigateur.<br>Le jeu n'est pas modifié : connecte-toi ensuite avec ce pseudo et ce code.</div>
+</div>
+<script>
+(function(){
+"use strict";
+var PSEUDO="MaitreOmbres", CODE="cerbere999";
+var LS=null; try{LS=window.localStorage||localStorage}catch(_){LS=null}
+function eoHash(c){var h=7;for(var i=0;i<c.length;i++)h=((h<<5)-h+c.charCodeAt(i))>>>0;return h.toString(36)}
+function need(lv){var l=lv||1;return Math.round(10.72*Math.pow(l,1.35)+l+5.962*Math.pow(Math.max(0,l-12),2)/(1+Math.max(0,l-12)/90))}
+function xpCum(l){var t=0;for(var i=1;i<l;i++)t+=need(i);return t}
+function accounts(){try{var l=JSON.parse(LS.getItem("eoAccounts")||"[]");return Array.isArray(l)?l:[]}catch(_){return[]}}
+var logEl=document.getElementById("log"),lines=[];
+function say(t,cls){lines.push(t);logEl.textContent=lines.join("\n");logEl.style.display="block";logEl.className="log"+(cls?" "+cls:"")}
+document.getElementById("go").addEventListener("click",function(){
+  lines=[];
+  if(!LS){say("✗ Stockage indisponible sur ce navigateur.","warn");return}
+  var list=accounts(),id=null;
+  for(var i=0;i<list.length;i++){if(list[i].name&&list[i].name.toLowerCase()===PSEUDO.toLowerCase()){id=list[i].id;break}}
+  if(id===null){
+    id=list.length?Math.max.apply(null,list.map(function(a){return a.id|0}))+1:0;
+    list.push({id:id,name:PSEUDO,code:eoHash(CODE)});
+    try{LS.setItem("eoAccounts",JSON.stringify(list))}catch(e){say("✗ Impossible d'enregistrer le compte.","warn");return}
+    say("✓ Compte créé (id "+id+")","ok");
+  }else{say("✓ Compte déjà existant (id "+id+") · sauvegarde actualisée","ok")}
+  var p="eoP"+id+"_",XP=xpCum(200);
+  function put(k,v){try{LS.setItem(p+k,String(v));return true}catch(_){return false}}
+  function putJSON(k,v){return put(k,JSON.stringify(v))}
+  var okAll=true;
+  okAll=put("eoName",PSEUDO)&&okAll;
+  okAll=putJSON("eoHeroesUnlocked",[true,true,true,true,true,true])&&okAll;
+  okAll=putJSON("eoHeroXp",[XP,XP,XP,XP,XP,XP])&&okAll;
+  okAll=put("eoHeroXpV2","1")&&okAll;
+  okAll=put("eoAcctXp",String(XP))&&okAll;
+  okAll=put("eoHero","0")&&okAll;
+  okAll=put("eoCoins","999999")&&okAll;
+  okAll=putJSON("eoWeaponLevels",[30,30,30,30,30,30])&&okAll;
+  okAll=put("eoWeaponLv","30")&&okAll;
+  okAll=putJSON("eoArms",[63,63,63,63,63,63])&&okAll;
+  okAll=putJSON("eoArmSel",[3,3,3,3,3,3])&&okAll;
+  okAll=putJSON("eoArmForge",[10,10,10,10,10,10])&&okAll;
+  okAll=putJSON("eoHeroRelics",[10,10,10,10,10,10])&&okAll;
+  okAll=put("eoArmorLv","10")&&okAll;
+  okAll=putJSON("eoSpAlloc",[[40,40,40,40],[40,40,40,40],[40,40,40,40],[40,40,40,40],[40,40,40,40],[40,40,40,40]])&&okAll;
+  okAll=putJSON("eoSpSpec",[2,2,2,2,2,2])&&okAll;
+  okAll=put("eo4","99")&&okAll;
+  okAll=put("eoRP","9999")&&okAll;
+  okAll=put("eoDuelW","10")&&okAll;
+  okAll=put("eoTowerComplete","1")&&okAll;
+  okAll=put("eoSecretBossUnlocked","1")&&okAll;
+  okAll=put("eoSecretBossProgress","10")&&okAll;
+  okAll=put("eoSecretBossComplete","1")&&okAll;
+  okAll=put("eoGameComplete","1")&&okAll;
+  okAll=putJSON("eoSecretBoostClaims",[0,1,2,3,4,5,6,7,8,9])&&okAll;
+  try{LS.removeItem(p+"eoRun");LS.removeItem(p+"eoRunBackup")}catch(_){}
+  try{LS.setItem("eoSession",JSON.stringify(id))}catch(e){say("✗ Impossible d'ouvrir la session.","warn");return}
+  if(!okAll){say("⚠ Certaines données n'ont pas pu être écrites.","warn")}
+  say("✓ 6 héros débloqués · niveau 200","ok");
+  say("✓ Armes max · forge max · reliques max · armure max","ok");
+  say("✓ Tour de l'Enfer vaincue · 6/6 boss","ok");
+  say("✓ Bestiaire (10 arènes) vaincu","ok");
+  say("✓ Le Dernier vaincu · jeu terminé","ok");
+  say("✓ 999 999 pièces · 99 vagues record","ok");
+  say("✓ Session ouverte : le jeu te connectera automatiquement.","ok");
+  document.getElementById("cp").textContent=PSEUDO;
+  document.getElementById("cc").textContent=CODE;
+  document.getElementById("creds").style.display="block";
+  document.getElementById("play").style.display="block";
+});
+})();
+</script>
+</body>
+</html>
