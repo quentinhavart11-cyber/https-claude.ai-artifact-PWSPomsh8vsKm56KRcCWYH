@@ -1,4 +1,4 @@
-const CACHE = "eveil-ombres-v57.5";
+const CACHE = "eveil-ombres-v58.0";
 const ASSETS = ["./", "manifest.json", "icon-192.png", "icon-512.png", "apple-touch-icon.png"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
