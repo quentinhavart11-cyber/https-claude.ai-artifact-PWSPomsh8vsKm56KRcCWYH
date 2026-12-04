@@ -770,7 +770,7 @@ function mirrorLaunch(){if(netRole!=="off")return;mirrorOn=true;towerChallenge=f
 function mtone(f,d,t0,ty,v){try{const a=AC;if(!a)return;const o=a.createOscillator(),gn=a.createGain();o.type=ty;o.frequency.setValueAtTime(f,t0);gn.gain.setValueAtTime(.0001,t0);gn.gain.linearRampToValueAtTime(v,t0+.03);gn.gain.exponentialRampToValueAtTime(.0001,t0+d);o.connect(gn);gn.connect(a.destination);o.start(t0);o.stop(t0+d+.06)}catch(_){}}
 let MUS={mode:"calm",next:0,step:0};
 let musicOn=EOLS.getItem("eoMusic")!=="0";
-const DZ_PLAYLIST_ID="";
+const DZ_PLAYLIST_ID="15943439163";
 const DZQ=(()=>{try{const m=(location.search||"").match(/[?&](?:playlist|dz)=(\d+)/);return m?m[1]:""}catch(_){return ""}})();
 const DZ={tracks:[],bands:{},key:null,el:null,idx:0,vol:.5,ready:false,tried:false,cur:null};
 function bossOnField(){if(state!=="play"||!P)return false;for(const e of E){if(!e.dead&&(e.boss||e.major))return true}return false}
