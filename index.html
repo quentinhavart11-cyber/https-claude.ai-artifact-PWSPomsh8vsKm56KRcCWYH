@@ -784,36 +784,38 @@ function dzTrack(b,i){if(!b||!b.length)return;const tr=b[i%b.length];let e=null;
 function dzPlay(k){if(!DZ.ready||musicMode!=="DEEZER")return;const b=dzBand(k);if(!b.length)return;if(DZ.key===k)return;DZ.key=k;const old=DZ.el;DZ.el=null;if(old)dzKill(old);if(!DZ.pos)DZ.pos={};const pi=DZ.pos[k]||0;DZ.pos[k]=(pi+1)%b.length;dzTrack(b,pi)}
 function dzStop(){DZ.key=null;DZ.cur=null;const e=DZ.el;DZ.el=null;if(e)dzKill(e)}
 function dzUnlock(){try{acx()}catch(_){}if(musicMode==="DEEZER"&&DZ.el&&DZ.el.paused){try{const p=DZ.el.play();if(p&&p.catch)p.catch(()=>{})}catch(_){}}}
-let SYNM={key:null,next:0,step:0,nz:null};
+let SYNM={key:null,next:0,step:0,nz:null,bus:null,live:[]};
 const SYNCFG={
- menu:{bpm:78,dr:0,pad:.020,arp:.011,root:110,sc:[0,3,7,10,12]},
- w1:{bpm:96,dr:1,pad:.011,arp:.012,root:98,sc:[0,3,7,10]},
- w2:{bpm:106,dr:1,pad:.012,arp:.013,root:98,sc:[0,3,7,10]},
- w3:{bpm:118,dr:2,pad:.012,arp:.014,root:87.31,sc:[0,3,7,10]},
- w4:{bpm:128,dr:2,pad:.012,arp:.015,root:87.31,sc:[0,3,6,7,10]},
- boss:{bpm:142,dr:3,pad:.015,arp:.015,root:82.41,sc:[0,1,3,7,8]}};
+ menu:{bpm:78,dr:0,pad:.026,arp:.012,root:110,sc:[0,3,7,10,12],ch:[0,8,3,10]},
+ w1:{bpm:96,dr:1,pad:.014,arp:.013,root:98,sc:[0,3,7,10],ch:[0,3,8,10]},
+ w2:{bpm:106,dr:1,pad:.015,arp:.014,root:98,sc:[0,3,7,10],ch:[0,8,5,10]},
+ w3:{bpm:118,dr:2,pad:.015,arp:.015,root:87.31,sc:[0,3,7,10],ch:[0,5,8,10]},
+ w4:{bpm:128,dr:2,pad:.016,arp:.016,root:87.31,sc:[0,3,6,7,10],ch:[0,8,10,5]},
+ boss:{bpm:142,dr:3,pad:.019,arp:.016,root:82.41,sc:[0,1,3,7,8],th:3,ch:[0,1,0,8]}};
 function synNoise(){const a=AC;if(!a)return null;if(SYNM.nz)return SYNM.nz;try{const b=a.createBuffer(1,Math.floor(a.sampleRate*.5),a.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=R()*2-1;SYNM.nz=b;return b}catch(_){return null}}
-function skick(a,t0,v){try{const o=a.createOscillator(),g=a.createGain();o.type="sine";o.frequency.setValueAtTime(150,t0);o.frequency.exponentialRampToValueAtTime(42,t0+.11);g.gain.setValueAtTime(v,t0);g.gain.exponentialRampToValueAtTime(.0001,t0+.24);o.connect(g);g.connect(a.destination);o.start(t0);o.stop(t0+.26)}catch(_){}}
-function s808(a,t0,f,v,d){try{const o=a.createOscillator(),g=a.createGain();o.type="sine";o.frequency.setValueAtTime(f*2.2,t0);o.frequency.exponentialRampToValueAtTime(f,t0+.05);g.gain.setValueAtTime(.0001,t0);g.gain.linearRampToValueAtTime(v,t0+.012);g.gain.exponentialRampToValueAtTime(.0001,t0+d);o.connect(g);g.connect(a.destination);o.start(t0);o.stop(t0+d+.05)}catch(_){}}
-function shat(a,t0,v,op){try{const o=a.createOscillator(),g=a.createGain();o.type="square";o.frequency.setValueAtTime(8200,t0);const d=op?.09:.028;g.gain.setValueAtTime(v,t0);g.gain.exponentialRampToValueAtTime(.0001,t0+d);o.connect(g);g.connect(a.destination);o.start(t0);o.stop(t0+d+.02)}catch(_){}}
-function ssnr(a,t0,v){try{const nb=synNoise();if(nb){const s2=a.createBufferSource(),g=a.createGain();s2.buffer=nb;g.gain.setValueAtTime(v,t0);g.gain.exponentialRampToValueAtTime(.0001,t0+.13);s2.connect(g);g.connect(a.destination);s2.start(t0);s2.stop(t0+.15)}mtone(196,.09,t0,"triangle",v*.5)}catch(_){}}
-function spad(a,t0,f,d,v){try{for(let i=0;i<2;i++){const o=a.createOscillator(),g=a.createGain();o.type="sawtooth";o.frequency.setValueAtTime(f*(i?1.006:.994),t0);g.gain.setValueAtTime(.0001,t0);g.gain.linearRampToValueAtTime(v,t0+d*.3);g.gain.linearRampToValueAtTime(.0001,t0+d);o.connect(g);g.connect(a.destination);o.start(t0);o.stop(t0+d+.05)}}catch(_){}}
-function splk(a,t0,f,v){try{const o=a.createOscillator(),g=a.createGain();o.type="triangle";o.frequency.setValueAtTime(f,t0);g.gain.setValueAtTime(v,t0);g.gain.exponentialRampToValueAtTime(.0001,t0+.19);o.connect(g);g.connect(a.destination);o.start(t0);o.stop(t0+.21)}catch(_){}}
+function synBus(a){if(SYNM.bus)return SYNM.bus;try{const g=a.createGain();g.gain.value=.9;const c=a.createDynamicsCompressor();if(c.threshold)c.threshold.value=-18;if(c.knee)c.knee.value=24;if(c.ratio)c.ratio.value=6;if(c.attack)c.attack.value=.004;if(c.release)c.release.value=.16;g.connect(c);c.connect(a.destination);SYNM.bus=g;return g}catch(_){return a.destination}}
+function skick(a,t0,v){try{const o=a.createOscillator(),g=a.createGain();o.type="sine";o.frequency.setValueAtTime(160,t0);o.frequency.exponentialRampToValueAtTime(44,t0+.12);g.gain.setValueAtTime(v,t0);g.gain.exponentialRampToValueAtTime(.0001,t0+.30);o.connect(g);g.connect(synBus(a));o.start(t0);o.stop(t0+.32)}catch(_){}}
+function s808(a,t0,f,v,d){try{const o=a.createOscillator(),g=a.createGain();o.type="sine";o.frequency.setValueAtTime(f*2.2,t0);o.frequency.exponentialRampToValueAtTime(f,t0+.05);g.gain.setValueAtTime(.0001,t0);g.gain.linearRampToValueAtTime(v,t0+.012);g.gain.exponentialRampToValueAtTime(.0001,t0+d);o.connect(g);g.connect(synBus(a));o.start(t0);o.stop(t0+d+.05)}catch(_){}}
+function shat(a,t0,v,op){try{const nb=synNoise();if(!nb)return;const s2=a.createBufferSource();s2.buffer=nb;const g=a.createGain(),d=op?.14:.045;g.gain.setValueAtTime(v*1.6,t0);g.gain.exponentialRampToValueAtTime(.0001,t0+d);let n=s2;if(a.createBiquadFilter){const f=a.createBiquadFilter();f.type="highpass";f.frequency.value=7500;s2.connect(f);n=f}n.connect(g);g.connect(synBus(a));s2.start(t0);s2.stop(t0+d+.02)}catch(_){}}
+function ssnr(a,t0,v){try{const nb=synNoise();if(nb){const s2=a.createBufferSource();s2.buffer=nb;const g=a.createGain();g.gain.setValueAtTime(v*1.3,t0);g.gain.exponentialRampToValueAtTime(.0001,t0+.14);let n=s2;if(a.createBiquadFilter){const f=a.createBiquadFilter();f.type="bandpass";f.frequency.value=1900;f.Q&&(f.Q.value=.9);s2.connect(f);n=f}n.connect(g);g.connect(synBus(a));s2.start(t0);s2.stop(t0+.16)}mtone(192,.09,t0,"triangle",v*.45)}catch(_){}}
+function spad(a,t0,f,d,v){try{const g=a.createGain();g.gain.setValueAtTime(.0001,t0);g.gain.linearRampToValueAtTime(v,t0+d*.25);g.gain.linearRampToValueAtTime(v*.75,t0+d*.72);g.gain.linearRampToValueAtTime(.0001,t0+d);let n=g;if(a.createBiquadFilter){const fl=a.createBiquadFilter();fl.type="lowpass";fl.frequency.setValueAtTime(750,t0);fl.frequency.linearRampToValueAtTime(1400,t0+d*.4);fl.frequency.linearRampToValueAtTime(650,t0+d);fl.connect(g);n=fl}g.connect(synBus(a));SYNM.live.push({g,t0,d});if(SYNM.live.length>32)SYNM.live.splice(0,SYNM.live.length-32);for(let i=0;i<2;i++){const o=a.createOscillator();o.type="sawtooth";o.frequency.setValueAtTime(f*(i?1.007:.993),t0);o.connect(n);o.start(t0);o.stop(t0+d+.05)}}catch(_){}}
+function splk(a,t0,f,v){try{const o=a.createOscillator(),g=a.createGain();o.type="triangle";o.frequency.setValueAtTime(f,t0);g.gain.setValueAtTime(.0001,t0);g.gain.linearRampToValueAtTime(v,t0+.008);g.gain.exponentialRampToValueAtTime(.0001,t0+.26);o.connect(g);g.connect(synBus(a));o.start(t0);o.stop(t0+.28)}catch(_){}}
 function synthStep(cfg,st,t0){
- const sd=60/cfg.bpm/4,bar=Math.floor(st/16)%4,s=st%16,root=cfg.root,a=AC;
+ const sd=60/cfg.bpm/4,bar=Math.floor(st/16),s=st%16,root=cfg.root,a=AC,ch=cfg.ch[bar%cfg.ch.length],th=cfg.th||cfg.sc[1];
  if(cfg.dr>0){
   if(s===0||s===8||(cfg.dr>1&&(s===6||s===10)))skick(a,t0,cfg.dr>1?.30:.24);
-  if(s===4||s===12)ssnr(a,t0,.15);
+  if(s===4||s===12)ssnr(a,t0,.14);
   if(s%2===0)shat(a,t0,.05,false);
   if(cfg.dr>1&&(s===7||s===13||s===15))shat(a,t0,.045,true);
   if(cfg.dr>2&&s%4===2)shat(a,t0,.03,false);
-  if(s===0)s808(a,t0,root,.19,.55);
-  if(s===8)s808(a,t0,root*Math.pow(2,cfg.sc[bar%cfg.sc.length]/12),.16,.45);
+  if(s===0)s808(a,t0,root*Math.pow(2,ch/12),.19,.55);
+  if(s===8)s808(a,t0,root*Math.pow(2,(ch+(cfg.dr>2?12:0))/12),.15,.42);
+  if(cfg.dr>1&&bar%2===1&&s===14)ssnr(a,t0,.09);
  }
- if(s===0&&bar%2===0){spad(a,t0,root*2,sd*32,cfg.pad);spad(a,t0,root*3,sd*32,cfg.pad*.7)}
- if(cfg.dr===2&&s===0&&bar%2===1)splk(a,t0,root*2*Math.pow(2,cfg.sc[1]/12),cfg.arp*1.6);
- if(cfg.dr>2&&s===0&&bar%2===1){splk(a,t0,root*2*Math.pow(2,cfg.sc[1]/12),cfg.arp*1.8);splk(a,t0,root*Math.pow(2,cfg.sc[1]/12),cfg.arp*1.4)}
- if(cfg.dr===0?(s%4===2):(s%2===1))splk(a,t0,root*4*Math.pow(2,cfg.sc[(st*3)%cfg.sc.length]/12)*((st%16<8)?1:2),cfg.arp);
+ if(s===0){const bf=root*2*Math.pow(2,ch/12);spad(a,t0,bf,sd*16,cfg.pad);spad(a,t0,bf*Math.pow(2,th/12),sd*16,cfg.pad*.6);spad(a,t0,bf*1.5,sd*16,cfg.pad*.45)}
+ const ct=[ch,ch+th,ch+7,ch+th];
+ if(cfg.dr===0){if(s%4===2)splk(a,t0,root*4*Math.pow(2,ct[(st>>2)%4]/12),cfg.arp)}
+ else if(s%2===1)splk(a,t0,root*4*Math.pow(2,(ct[(s>>1)%4]+(s>=8?12:0))/12),cfg.arp);
 }
 function synUpdate(){
  if(state!=="menu"&&state!=="play"&&state!=="pause"&&state!=="reward"&&state!=="transition"){SYNM.key=null;return}
@@ -821,8 +823,11 @@ function synUpdate(){
  if(state==="play"&&P&&P.hp>0)key=(duel&&duel.on)?"w4":(bossOnField()?"boss":"w"+(Math.min(3,worldIndex())+1));
  const cfg=SYNCFG[key]||SYNCFG.menu;
  const a=acx();if(!a)return;
- if(SYNM.key!==key){SYNM.key=key;SYNM.step=0;SYNM.next=a.currentTime+.05}
- if(SYNM.next<a.currentTime)SYNM.next=a.currentTime+.05;
+ if(SYNM.key!==key){
+  try{const now=a.currentTime;for(const n of SYNM.live){try{n.g.gain.cancelScheduledValues(now);n.g.gain.setValueAtTime(Math.max(.0001,n.g.gain.value||.0001),now);n.g.gain.exponentialRampToValueAtTime(.0001,now+.3)}catch(_){}}}catch(_){}
+  SYNM.live=[];SYNM.key=key;SYNM.step=0;SYNM.next=a.currentTime+.06;
+ }
+ if(SYNM.next<a.currentTime-.08)SYNM.next=a.currentTime+.02;
  while(SYNM.next<a.currentTime+.45){synthStep(cfg,SYNM.step,SYNM.next);SYNM.step++;SYNM.next+=60/cfg.bpm/4}
 }
 function musicUpdate(){
@@ -1557,4 +1562,4 @@ playerName=n;gate.style.display="none";});
 [["nickname"],["passcode"],["nickname-c"],["passcode-c"]].forEach(pr=>gv2(pr[0]).addEventListener("input",()=>gateErr("")));reset();state="menu";let last=performance.now();
 try{draw()}catch(err){safeError=String(err&&err.message||err);console.error("Initial render failed",err);const box=document.getElementById("boot-error"),msg=document.getElementById("boot-msg");if(box&&msg){box.style.display="block";msg.textContent=safeError;}}
 (function loop(t){const raw=(t-last)/1000;const dt=Math.min(.04,Math.max(0,raw));last=t;try{presUpdate(dt)}catch(_){}musicUpdate();fpsAvg=fpsAvg?fpsAvg*.95+raw*.05:raw;if(!lowq&&fpsAvg>.055)lowq=true;else if(lowq&&fpsAvg<.033)lowq=false;try{if(!safeError){if(state!=="play")clearAimTouch();if(freeze>0){freeze-=dt;upd(dt*.12)}else upd(dt);if(state==="play"||state==="pause"||state==="reward"||state==="transition"){autosaveTimer+=dt;if(autosaveTimer>=8){autosaveTimer=0;saveCheckpoint();saveStats();}}draw();if(IS_IOS&&prefOrient!=="auto"&&((prefOrient==="paysage"&&W<H)||(prefOrient==="portrait"&&W>H)))drawRotHint();if(state==="play"||state==="pause"){g.setTransform(DPR,0,0,DPR,0,0);drawVig();}}}catch(err){console.error("Game safe recovery",err);safeError=String(err&&err.message||err);state="pause";try{g.setTransform(DPR,0,0,DPR,0,0);g.fillStyle="#050713";g.fillRect(0,0,W,H);panel(W*.08,H*.22,W*.84,H*.55,"#ffb65c");textGlow("PAUSE DE SÉCURITÉ",W/2,H*.34,Math.min(27,W*.08),"#ffb65c");g.fillStyle="#e4e9ff";g.font="14px system-ui";g.textAlign="center";g.fillText("La partie est conservée. Recharge seulement si nécessaire.",W/2,H*.44);g.fillText("Erreur : "+safeError.slice(0,90),W/2,H*.51);buttonRect(W*.18,H*.59,W*.64,52,"REPRENDRE","#78d8ff");}catch(_){}}requestAnimationFrame(loop)})(last);
-</script><script>if("serviceWorker" in navigator){try{navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(_){}}</script><div id="game-version" style="position:fixed;bottom:5px;right:9px;color:#525e83;font:700 10px system-ui;letter-spacing:1px;z-index:120;pointer-events:none;text-shadow:0 1px 2px #000">ANNEXE · V58.32</div></body></html>
+</script><script>if("serviceWorker" in navigator){try{navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(_){}}</script><div id="game-version" style="position:fixed;bottom:5px;right:9px;color:#525e83;font:700 10px system-ui;letter-spacing:1px;z-index:120;pointer-events:none;text-shadow:0 1px 2px #000">ANNEXE · V58.33</div></body></html>
