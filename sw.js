@@ -1,4 +1,4 @@
-const CACHE = "eveil-ombres-v58.3";
+const CACHE = "eveil-ombres-v58.19";
 const ASSETS = ["./", "manifest.json", "icon-192.png", "icon-512.png", "apple-touch-icon.png"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
@@ -9,7 +9,7 @@ self.addEventListener("activate", e => {
 self.addEventListener("fetch", e => {
   if (e.request.method !== "GET") return;
   e.respondWith(
-    fetch(e.request).then(r => {
+    fetch(e.request, { cache: "no-store" }).then(r => {
       if (r && r.status === 200 && r.type === "basic") {
         const cp = r.clone();
         caches.open(CACHE).then(c => c.put(e.request, cp));
