@@ -768,25 +768,11 @@ function mirrorSave(){const tk=todayKey();const wasFirst=!(mirrorRec&&mirrorRec.
 function mirrorEnd(){if(mirrorOn){mirrorOn=false;R=Math.random}}
 function mirrorLaunch(){if(netRole!=="off")return;mirrorOn=true;towerChallenge=false;secretBossChallenge=false;finalBossChallenge=false;selectedWorld=0;state="select";msg="CHOISIS TON HÉROS POUR LE MIROIR";mT=2.5}
 function mtone(f,d,t0,ty,v){try{const a=AC;if(!a)return;const o=a.createOscillator(),gn=a.createGain();o.type=ty;o.frequency.setValueAtTime(f,t0);gn.gain.setValueAtTime(.0001,t0);gn.gain.linearRampToValueAtTime(v,t0+.03);gn.gain.exponentialRampToValueAtTime(.0001,t0+d);o.connect(gn);gn.connect(a.destination);o.start(t0);o.stop(t0+d+.06)}catch(_){}}
-let MUS={mode:"calm",next:0,step:0};
-let musicOn=EOLS.getItem("eoMusic")!=="0";
+let musicMode=(function(){const m=EOLS.getItem("eoMusicMode");if(m==="DEEZER"||m==="SYNTH\u00c9"||m==="OFF")return m;return EOLS.getItem("eoMusic")==="0"?"OFF":"DEEZER"})();
 const DZ_PLAYLIST_ID="15943439163";
 const DZQ=(()=>{try{const m=(location.search||"").match(/[?&](?:playlist|dz)=(\d+)/);return m?m[1]:""}catch(_){return ""}})();
-const DZ={tracks:[],bands:{},key:null,el:null,idx:0,vol:.5,ready:false,tried:false,cur:null};
+const DZ={tracks:[],bands:{},key:null,el:null,idx:0,vol:.5,ready:false,tried:false,cur:null,pos:null};
 function bossOnField(){if(state!=="play"||!P)return false;for(const e of E){if(!e.dead&&(e.boss||e.major))return true}return false}
-function legacyMusic(){
- if(state!=="play"||!P||P.hp<=0){MUS.next=0;MUS.step=0;MUS.mode="calm";return}
- const want=bossOnField()?"boss":"calm";
- if(want!==MUS.mode){MUS.mode=want;MUS.next=0;if(want==="boss"){tone(70,1.1,0,"sawtooth",.09);tone(110,.8,.12,"sawtooth",.07);tone(55,1.4,.2,"triangle",.06)}}
- const a=acx();if(!a)return;
- const t=a.currentTime;if(!MUS.next||MUS.next<t)MUS.next=t+.06;
- while(MUS.next<t+.5){const boss=MUS.mode==="boss",bt=MUS.next,root=boss?58.27:65.41;
-  if(MUS.step%8===0)mtone(root,1.5,bt,"sawtooth",boss?.045:.026);
-  if(MUS.step%8===4)mtone(root*(boss?1.335:1.5),1.1,bt,"sawtooth",boss?.038:.02);
-  const sc=boss?[0,3,7,10]:[0,4,7,11],oct=(MUS.step%16<8)?0:12;
-  mtone(root*4*Math.pow(2,(sc[MUS.step%4]+oct)/12),.26,bt,boss?"square":"triangle",boss?.022:.013);
-  if(boss&&MUS.step%2===1)mtone(root*2,.1,bt,"square",.018);
-  MUS.step++;MUS.next+=boss?.21:.34;}}
 function dzId(){return DZ_PLAYLIST_ID||DZQ}
 function dzLoad(){const id=dzId();if(!id||DZ.tried)return;DZ.tried=true;try{const cb="__dzcb"+(Date.now()%1e9);window[cb]=d=>{try{const ts=(d&&d.data||[]).map(x=>({title:(x&&x.title)||"?",artist:(x&&x.artist&&x.artist.name)||"?",preview:(x&&x.preview)||"",bpm:(x&&typeof x.bpm==="number"&&x.bpm>0)?x.bpm:100})).filter(x=>x.preview);if(ts.length){DZ.tracks=ts;dzMap();sysMsg("[SYST\u00c8ME]","Playlist charg\u00e9e \u00b7 "+ts.length+" pistes")}}catch(_){}try{delete window[cb]}catch(_){}};const sc=document.createElement("script");sc.src="https://api.deezer.com/playlist/"+encodeURIComponent(id)+"/tracks?limit=200&output=jsonp&callback="+cb;sc.onerror=()=>{try{delete window[cb]}catch(_){}};(document.head||document.documentElement).appendChild(sc)}catch(_){}}
 function dzMap(){const ts=DZ.tracks.slice().sort((a,b)=>a.bpm-b.bpm),n=ts.length;if(!n)return;const nb=Math.max(1,Math.round(n*.2)),nm=Math.max(1,Math.round(n*.25));DZ.bands={boss:ts.slice(n-nb).reverse(),menu:ts.slice(0,nm)};const mid=ts.slice(nm,n-nb),q=Math.max(1,Math.ceil(mid.length/4));for(let i=0;i<4;i++){const b=mid.slice(i*q,(i+1)*q);DZ.bands["w"+(i+1)]=b.length?b:DZ.bands.menu}DZ.ready=true}
@@ -794,13 +780,56 @@ function dzBand(k){const b=DZ.bands[k];return (b&&b.length)?b:DZ.tracks}
 function dzFade(e,v,ms,done){if(!e)return;try{const s0=e.volume,st=Date.now();const f=()=>{let p=1;try{p=Math.min(1,(Date.now()-st)/ms);e.volume=Math.max(0,Math.min(1,s0+(v-s0)*p))}catch(_){}if(p<1)requestAnimationFrame(f);else if(done){try{done()}catch(_){}}};f()}catch(_){}}
 function dzKill(e){if(!e)return;try{e.onended=null}catch(_){}dzFade(e,0,450,()=>{try{e.pause()}catch(_){}})}
 function dzTrack(b,i){if(!b||!b.length)return;const tr=b[i%b.length];let e=null;try{e=new Audio(tr.preview)}catch(_){return}e.volume=0;e.loop=true;DZ.el=e;DZ.idx=i;DZ.cur=tr;e.addEventListener("ended",()=>{if(DZ.el===e)dzTrack(b,i+1)});try{const p=e.play();if(p&&p.catch)p.catch(()=>{})}catch(_){}dzFade(e,DZ.vol,700);sysMsg("\u266a "+tr.title,tr.artist)}
-function dzPlay(k){if(!DZ.ready||!musicOn)return;const b=dzBand(k);if(!b.length)return;if(DZ.key===k)return;DZ.key=k;const old=DZ.el;DZ.el=null;if(old)dzKill(old);if(!DZ.pos)DZ.pos={};const pi=DZ.pos[k]||0;DZ.pos[k]=(pi+1)%b.length;dzTrack(b,pi)}
+function dzPlay(k){if(!DZ.ready||musicMode!=="DEEZER")return;const b=dzBand(k);if(!b.length)return;if(DZ.key===k)return;DZ.key=k;const old=DZ.el;DZ.el=null;if(old)dzKill(old);if(!DZ.pos)DZ.pos={};const pi=DZ.pos[k]||0;DZ.pos[k]=(pi+1)%b.length;dzTrack(b,pi)}
 function dzStop(){DZ.key=null;DZ.cur=null;const e=DZ.el;DZ.el=null;if(e)dzKill(e)}
-function dzUnlock(){try{acx()}catch(_){}if(musicOn&&DZ.el&&DZ.el.paused){try{const p=DZ.el.play();if(p&&p.catch)p.catch(()=>{})}catch(_){}}}
+function dzUnlock(){try{acx()}catch(_){}if(musicMode==="DEEZER"&&DZ.el&&DZ.el.paused){try{const p=DZ.el.play();if(p&&p.catch)p.catch(()=>{})}catch(_){}}}
+let SYNM={key:null,next:0,step:0,nz:null};
+const SYNCFG={
+ menu:{bpm:78,dr:0,pad:.020,arp:.011,root:110,sc:[0,3,7,10,12]},
+ w1:{bpm:96,dr:1,pad:.011,arp:.012,root:98,sc:[0,3,7,10]},
+ w2:{bpm:106,dr:1,pad:.012,arp:.013,root:98,sc:[0,3,7,10]},
+ w3:{bpm:118,dr:2,pad:.012,arp:.014,root:87.31,sc:[0,3,7,10]},
+ w4:{bpm:128,dr:2,pad:.012,arp:.015,root:87.31,sc:[0,3,6,7,10]},
+ boss:{bpm:142,dr:3,pad:.015,arp:.015,root:82.41,sc:[0,1,3,7,8]}};
+function synNoise(){const a=AC;if(!a)return null;if(SYNM.nz)return SYNM.nz;try{const b=a.createBuffer(1,Math.floor(a.sampleRate*.5),a.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=R()*2-1;SYNM.nz=b;return b}catch(_){return null}}
+function skick(a,t0,v){try{const o=a.createOscillator(),g=a.createGain();o.type="sine";o.frequency.setValueAtTime(150,t0);o.frequency.exponentialRampToValueAtTime(42,t0+.11);g.gain.setValueAtTime(v,t0);g.gain.exponentialRampToValueAtTime(.0001,t0+.24);o.connect(g);g.connect(a.destination);o.start(t0);o.stop(t0+.26)}catch(_){}}
+function s808(a,t0,f,v,d){try{const o=a.createOscillator(),g=a.createGain();o.type="sine";o.frequency.setValueAtTime(f*2.2,t0);o.frequency.exponentialRampToValueAtTime(f,t0+.05);g.gain.setValueAtTime(.0001,t0);g.gain.linearRampToValueAtTime(v,t0+.012);g.gain.exponentialRampToValueAtTime(.0001,t0+d);o.connect(g);g.connect(a.destination);o.start(t0);o.stop(t0+d+.05)}catch(_){}}
+function shat(a,t0,v,op){try{const o=a.createOscillator(),g=a.createGain();o.type="square";o.frequency.setValueAtTime(8200,t0);const d=op?.09:.028;g.gain.setValueAtTime(v,t0);g.gain.exponentialRampToValueAtTime(.0001,t0+d);o.connect(g);g.connect(a.destination);o.start(t0);o.stop(t0+d+.02)}catch(_){}}
+function ssnr(a,t0,v){try{const nb=synNoise();if(nb){const s2=a.createBufferSource(),g=a.createGain();s2.buffer=nb;g.gain.setValueAtTime(v,t0);g.gain.exponentialRampToValueAtTime(.0001,t0+.13);s2.connect(g);g.connect(a.destination);s2.start(t0);s2.stop(t0+.15)}mtone(196,.09,t0,"triangle",v*.5)}catch(_){}}
+function spad(a,t0,f,d,v){try{for(let i=0;i<2;i++){const o=a.createOscillator(),g=a.createGain();o.type="sawtooth";o.frequency.setValueAtTime(f*(i?1.006:.994),t0);g.gain.setValueAtTime(.0001,t0);g.gain.linearRampToValueAtTime(v,t0+d*.3);g.gain.linearRampToValueAtTime(.0001,t0+d);o.connect(g);g.connect(a.destination);o.start(t0);o.stop(t0+d+.05)}}catch(_){}}
+function splk(a,t0,f,v){try{const o=a.createOscillator(),g=a.createGain();o.type="triangle";o.frequency.setValueAtTime(f,t0);g.gain.setValueAtTime(v,t0);g.gain.exponentialRampToValueAtTime(.0001,t0+.19);o.connect(g);g.connect(a.destination);o.start(t0);o.stop(t0+.21)}catch(_){}}
+function synthStep(cfg,st,t0){
+ const sd=60/cfg.bpm/4,bar=Math.floor(st/16)%4,s=st%16,root=cfg.root,a=AC;
+ if(cfg.dr>0){
+  if(s===0||s===8||(cfg.dr>1&&(s===6||s===10)))skick(a,t0,cfg.dr>1?.30:.24);
+  if(s===4||s===12)ssnr(a,t0,.15);
+  if(s%2===0)shat(a,t0,.05,false);
+  if(cfg.dr>1&&(s===7||s===13||s===15))shat(a,t0,.045,true);
+  if(cfg.dr>2&&s%4===2)shat(a,t0,.03,false);
+  if(s===0)s808(a,t0,root,.19,.55);
+  if(s===8)s808(a,t0,root*Math.pow(2,cfg.sc[bar%cfg.sc.length]/12),.16,.45);
+ }
+ if(s===0&&bar%2===0){spad(a,t0,root*2,sd*32,cfg.pad);spad(a,t0,root*3,sd*32,cfg.pad*.7)}
+ if(cfg.dr===2&&s===0&&bar%2===1)splk(a,t0,root*2*Math.pow(2,cfg.sc[1]/12),cfg.arp*1.6);
+ if(cfg.dr>2&&s===0&&bar%2===1){splk(a,t0,root*2*Math.pow(2,cfg.sc[1]/12),cfg.arp*1.8);splk(a,t0,root*Math.pow(2,cfg.sc[1]/12),cfg.arp*1.4)}
+ if(cfg.dr===0?(s%4===2):(s%2===1))splk(a,t0,root*4*Math.pow(2,cfg.sc[(st*3)%cfg.sc.length]/12)*((st%16<8)?1:2),cfg.arp);
+}
+function synUpdate(){
+ if(state!=="menu"&&state!=="play"&&state!=="pause"&&state!=="reward"&&state!=="transition"){SYNM.key=null;return}
+ let key="menu";
+ if(state==="play"&&P&&P.hp>0)key=(duel&&duel.on)?"w4":(bossOnField()?"boss":"w"+(Math.min(3,worldIndex())+1));
+ const cfg=SYNCFG[key]||SYNCFG.menu;
+ const a=acx();if(!a)return;
+ if(SYNM.key!==key){SYNM.key=key;SYNM.step=0;SYNM.next=a.currentTime+.05}
+ if(SYNM.next<a.currentTime)SYNM.next=a.currentTime+.05;
+ while(SYNM.next<a.currentTime+.45){synthStep(cfg,SYNM.step,SYNM.next);SYNM.step++;SYNM.next+=60/cfg.bpm/4}
+}
 function musicUpdate(){
  dzLoad();
- if(!musicOn){if(DZ.el||DZ.key)dzStop();MUS.next=0;MUS.step=0;MUS.mode="calm";return}
- if(!DZ.ready){legacyMusic();return}
+ if(musicMode==="OFF"){dzStop();SYNM.key=null;return}
+ if(musicMode==="SYNTH\u00c9"){if(DZ.el||DZ.key)dzStop();synUpdate();return}
+ if(!DZ.ready){synUpdate();return}
+ if(SYNM.key)SYNM.key=null;
  let key="menu";
  if(state==="play"&&P&&P.hp>0)key=(duel&&duel.on)?"w4":(bossOnField()?"boss":"w"+(Math.min(3,worldIndex())+1));
  dzPlay(key)}
@@ -1205,7 +1234,7 @@ function subMenu(){
  g.restore();
  if(cmdMax>0){const kb=Math.max(24,bh2*(bh2/innerH)),ky=by+6+(bh2-12-kb)*(cmdScroll/cmdMax);g.fillStyle="rgba(124,156,255,.3)";roundedPath(W-22,by+6,6,bh2-12,3);g.fill();g.fillStyle="#8ea6ff";roundedPath(W-22,ky,6,kb,3);g.fill();}
  if(W>=700)buttonRect(W-187,12,175,40,document.fullscreenElement?"QUITTER PLEIN \u00c9CRAN":"PLEIN \u00c9CRAN","#7ec8ff");
- buttonRect(15,H*.60,W-30,Math.min(44,H*.07),"MUSIQUE : "+(musicOn?"ON":"OFF"),musicOn?"#7ec8ff":"#ffd166",musicOn?"Playlist Deezer \u00b7 chaque musique tourne en boucle par zone":"Musique coup\u00e9e \u00b7 les sons du jeu restent actifs");
+ buttonRect(15,H*.60,W-30,Math.min(44,H*.07),"MUSIQUE : "+musicMode,musicMode==="OFF"?"#ffd166":"#7ec8ff",musicMode==="DEEZER"?"Playlist Deezer \u00b7 extraits en boucle par zone":musicMode==="SYNTH\u00c9"?"Musique du jeu \u00b7 morceaux complets g\u00e9n\u00e9r\u00e9s sans coupure":"Musique coup\u00e9e \u00b7 les sons du jeu restent actifs");
  buttonRect(15,H*.675,W-30,Math.min(44,H*.07),"ASSISTANCE DE VIS\u00c9E : "+(aimAssist?"ON":"OFF"),aimAssist?"#7ec8ff":"#ffd166","Aide \u00e0 viser l\u2019ennemi le plus proche \u00b7 OFF = vis\u00e9e pure");
  buttonRect(15,H*.75,W-30,Math.min(44,H*.07),"ORIENTATION : "+({auto:"AUTO",portrait:"PORTRAIT",paysage:"PAYSAGE"})[prefOrient],"#7ec8ff",IS_IOS?"Sur iPhone : tourne ton t\u00e9l\u00e9phone, le jeu suit":"Portrait, paysage ou comme ton t\u00e9l\u00e9phone");
  buttonRect(15,H*.825,W-30,Math.min(44,H*.07),"CHANGER DE JOUEUR \u00b7 PSEUDO + CODE","#ff9a8a","Chacun garde sa partie sur ce t\u00e9l\u00e9phone");
@@ -1227,7 +1256,7 @@ cv.addEventListener("pointerdown",e=>{e.preventDefault();const x=e.clientX,y=e.c
  if(state==="chest"){const rw=Math.min(W*.88,420),rh=Math.min(H*.68,430),yy=(H-rh)/2;if(y>=yy+rh*.80){if(netRole==="guest")netSend({type:"input",mx:0,my:0,fire:null,chestTap:1});else mpChestTap();}return;}
  if(state==="worlds"){const L=worldMapLayout(),cardH=L.cardH,startY=L.startY,unlocked=Math.min(5,1+Math.floor(best/10));if(y>=L.returnY&&y<=L.returnY+L.returnH){state="menu";return;}if(y>=L.towerY&&y<=L.towerY+L.rowH){towerChallenge=true;secretBossChallenge=false;finalBossChallenge=false;state="select";msg="CHOISIS TON HÉROS POUR LA TOUR";return;}if(y>=L.annexY&&y<=L.annexY+L.rowH){if(secretBossUnlocked){towerChallenge=false;secretBossChallenge=true;finalBossChallenge=false;secretBossIndex=0;try{secretBossIndex=Math.max(0,Math.min(9,Number(EOLS.getItem("eoSecretBossProgress")||0)))}catch(_){}state="select";msg="CHOISIS TON HÉROS POUR LES ARÈNES";}return;}if(y>=L.finalY&&y<=L.finalY+L.rowH){const ready=(()=>{try{return EOLS.getItem("eoSecretBossComplete")==="1"&&EOLS.getItem("eoSecretBossUnlocked")==="1"&&best>=50}catch(_){return false}})();if(ready){towerChallenge=false;secretBossChallenge=false;finalBossChallenge=true;state="select";msg="CHOISIS TON HÉROS POUR LE COMBAT FINAL";}return;}if(L.mirrorY+L.rowH<=L.returnY-L.playH-12&&y>=L.mirrorY&&y<=L.mirrorY+L.rowH){mirrorLaunch();return;}if(y>=L.playY&&y<=L.playY+L.playH){towerChallenge=false;secretBossChallenge=false;finalBossChallenge=false;reset();return;}for(let i=0;i<unlocked;i++){const yy=L.land?L.startY:L.startY+i*(cardH+L.gap),cw2=L.land?L.cardW:Math.min(360,W*.84),xx=L.land?18+i*(L.cardW+L.gap):(W-cw2)/2;if(y>=yy&&y<=yy+cardH&&(!L.land||(x>=xx&&x<=xx+cw2))){selectedWorld=i;return;}}return;}
  if(state==="leaderboard"){if(y>=H*.84){state="menu";}return;}if(state==="reward"){const cw=Math.min(390,W*.88),ch=Math.min(125,H*.19),start=H*.26;for(let i=0;i<rewardChoices.length;i++){const yy=start+i*(ch+9);if(y>=yy&&y<=yy+ch){if(netRole==="guest")netSend({type:"input",mx:0,my:0,fire:null,hero:CH,ready:netReady,reward:i});else takeReward(i);return;}}return;}if(state==="duelend"){if(netRole!=="guest"&&x>=W*.2&&x<=W*.8&&y>=H*.56&&y<=H*.56+Math.min(54,H*.11-2)){startDuel();return;}if(x>=W*.2&&x<=W*.8&&y>=H*.68&&y<=H*.68+Math.min(48,H*.11-2)){duel=null;state="menu";}return;}if(state==="shop"){shopDown(e,x,y);return;}if(state==="profile"){profDown(e,x,y);return;}if(state==="select"){if(y>=H*.9){state="menu";towerChallenge=false;secretBossChallenge=false;finalBossChallenge=false;return;}const mobile=W<700||W/CHS.length<330,cw=mobile?Math.min(W*.78,330,W-128):Math.min(310,W*.23),chh=mobile?Math.min(390,H*.5):Math.min(350,H*.48),cy=H*.41;if(mobile){selDrag={id:e.pointerId,x:x};const cx=W/2;if(x>=cx-cw/2-64&&x<=cx-cw/2-12&&y>=cy-26&&y<=cy+26&&selIdx>0){selIdx--;return;}if(x>=cx+cw/2+12&&x<=cx+cw/2+64&&y>=cy-26&&y<=cy+26&&selIdx<CHS.length-1){selIdx++;return;}if(x>=cx-cw/2&&x<=cx+cw/2&&y>=cy-chh/2&&y<=cy+chh/2){if(y>=cy+chh/2-46&&y<=cy+chh/2-12&&x>=cx-cw/2+18&&x<=cx+cw/2-18){chooseHero(selIdx);return;}}return;}const total=CHS.length*cw+(CHS.length-1)*14,start=(W-total)/2;for(let i=0;i<CHS.length;i++){const xx=start+i*(cw+14),yy=cy-chh/2;if(x>=xx&&x<=xx+cw&&y>=yy&&y<=yy+chh){selIdx=i;if(y>=yy+chh-46&&y<=yy+chh-12&&x>=xx+18&&x<=xx+cw-18){chooseHero(i);return;}return;}}return;}
- if(state==="settings"){if(W>=700&&x>=W-187&&x<=W-12&&y>=12&&y<=52){toggleFs();return;}if(cmdGeom&&y>=cmdGeom.by&&y<=cmdGeom.by+cmdGeom.h){cmdDrag={id:e.pointerId,y:y,s0:cmdScroll};return;}if(y>=H*.90){state="menu";return;}if(y>=H*.825&&y<H*.90){try{RAWLS.removeItem("eoSession")}catch(_){}try{location.reload()}catch(_){}return;}if(y>=H*.75&&y<H*.825){prefOrient=prefOrient==="auto"?"portrait":prefOrient==="portrait"?"paysage":"auto";try{EOLS.setItem("eoOrient",prefOrient)}catch(_){}applyOrient();return;}if(y>=H*.675&&y<H*.75){aimAssist=!aimAssist;try{EOLS.setItem("eoAimAssist",aimAssist?"1":"0")}catch(_){}msg=aimAssist?"ASSISTANCE DE VIS\u00c9E ACTIV\u00c9E":"VIS\u00c9E PURE \u00b7 SANS AIDE";mT=1.6;sndBlip();return;}if(y>=H*.60&&y<H*.675){musicOn=!musicOn;try{EOLS.setItem("eoMusic",musicOn?"1":"0")}catch(_){}if(!musicOn)dzStop();msg=musicOn?"MUSIQUE ACTIV\u00c9E \u00b7 PLAYLIST DEEZER":"MUSIQUE COUP\u00c9E";mT=1.6;sndBlip();return;}return;}
+ if(state==="settings"){if(W>=700&&x>=W-187&&x<=W-12&&y>=12&&y<=52){toggleFs();return;}if(cmdGeom&&y>=cmdGeom.by&&y<=cmdGeom.by+cmdGeom.h){cmdDrag={id:e.pointerId,y:y,s0:cmdScroll};return;}if(y>=H*.90){state="menu";return;}if(y>=H*.825&&y<H*.90){try{RAWLS.removeItem("eoSession")}catch(_){}try{location.reload()}catch(_){}return;}if(y>=H*.75&&y<H*.825){prefOrient=prefOrient==="auto"?"portrait":prefOrient==="portrait"?"paysage":"auto";try{EOLS.setItem("eoOrient",prefOrient)}catch(_){}applyOrient();return;}if(y>=H*.675&&y<H*.75){aimAssist=!aimAssist;try{EOLS.setItem("eoAimAssist",aimAssist?"1":"0")}catch(_){}msg=aimAssist?"ASSISTANCE DE VIS\u00c9E ACTIV\u00c9E":"VIS\u00c9E PURE \u00b7 SANS AIDE";mT=1.6;sndBlip();return;}if(y>=H*.60&&y<H*.675){const MD=["DEEZER","SYNTH\u00c9","OFF"];musicMode=MD[(MD.indexOf(musicMode)+1)%3]||"DEEZER";try{EOLS.setItem("eoMusicMode",musicMode)}catch(_){}if(musicMode!=="DEEZER")dzStop();msg="MUSIQUE : "+(musicMode==="DEEZER"?"PLAYLIST DEEZER":musicMode==="SYNTH\u00c9"?"SYNTH\u00c9 \u00b7 MORCEAUX COMPLETS":"COUP\u00c9E");mT=1.6;sndBlip();return;}return;}
  if(state==="pause"){if(safeError&&y>=H*.53&&y<=H*.68){safeError="";state="play";return;}if(y>=H*.32&&y<=H*.43){safeError="";pauseLocal=false;state="play";return;}if(y>=H*.43&&y<=H*.54){if(netRole!=="guest"&&Math.min(dpot,pendingPotions)>0){usePotion()}else{saveCheckpoint(true);msg="PARTIE SAUVEGARDÉE";mT=2}return;}if(netRole!=="guest"&&y>=H*.54&&y<=H*.64){state="res";return;}if(y>=H*.66&&y<=H*.78){saveCheckpoint(true);if(mirrorOn)mirrorEnd();if(netRole==="guest"){mpCleanup();mpCode.textContent="";mpResetUI();}state="menu";return;}return;}
  if(state==="gamecomplete"){if(y>=H*.70&&y<=H*.88){towerChallenge=false;secretBossChallenge=false;finalBossChallenge=false;finalChest=false;try{EOLS.removeItem("eoRun")}catch(_){}reset();state="menu";}return;}if(state==="over"){const L=overLayout();if(x>=L.b1.x&&x<=L.b1.x+L.b1.w&&y>=L.b1.y&&y<=L.b1.y+L.b1.h){towerChallenge=false;secretBossChallenge=false;finalBossChallenge=false;try{EOLS.removeItem("eoRun")}catch(_){}reset();return}}if(state==="over"||state==="towerwon"||state==="secretwon"){state="menu";towerChallenge=false;secretBossChallenge=false;finalBossChallenge=false;return;}
  if(state!=="play")return;
@@ -1527,4 +1556,4 @@ playerName=n;gate.style.display="none";});
 [["nickname"],["passcode"],["nickname-c"],["passcode-c"]].forEach(pr=>gv2(pr[0]).addEventListener("input",()=>gateErr("")));reset();state="menu";let last=performance.now();
 try{draw()}catch(err){safeError=String(err&&err.message||err);console.error("Initial render failed",err);const box=document.getElementById("boot-error"),msg=document.getElementById("boot-msg");if(box&&msg){box.style.display="block";msg.textContent=safeError;}}
 (function loop(t){const raw=(t-last)/1000;const dt=Math.min(.04,Math.max(0,raw));last=t;try{presUpdate(dt)}catch(_){}musicUpdate();fpsAvg=fpsAvg?fpsAvg*.95+raw*.05:raw;if(!lowq&&fpsAvg>.055)lowq=true;else if(lowq&&fpsAvg<.033)lowq=false;try{if(!safeError){if(state!=="play")clearAimTouch();if(freeze>0){freeze-=dt;upd(dt*.12)}else upd(dt);if(state==="play"||state==="pause"||state==="reward"||state==="transition"){autosaveTimer+=dt;if(autosaveTimer>=8){autosaveTimer=0;saveCheckpoint();saveStats();}}draw();if(IS_IOS&&prefOrient!=="auto"&&((prefOrient==="paysage"&&W<H)||(prefOrient==="portrait"&&W>H)))drawRotHint();if(state==="play"||state==="pause"){g.setTransform(DPR,0,0,DPR,0,0);drawVig();}}}catch(err){console.error("Game safe recovery",err);safeError=String(err&&err.message||err);state="pause";try{g.setTransform(DPR,0,0,DPR,0,0);g.fillStyle="#050713";g.fillRect(0,0,W,H);panel(W*.08,H*.22,W*.84,H*.55,"#ffb65c");textGlow("PAUSE DE SÉCURITÉ",W/2,H*.34,Math.min(27,W*.08),"#ffb65c");g.fillStyle="#e4e9ff";g.font="14px system-ui";g.textAlign="center";g.fillText("La partie est conservée. Recharge seulement si nécessaire.",W/2,H*.44);g.fillText("Erreur : "+safeError.slice(0,90),W/2,H*.51);buttonRect(W*.18,H*.59,W*.64,52,"REPRENDRE","#78d8ff");}catch(_){}}requestAnimationFrame(loop)})(last);
-</script><script>if("serviceWorker" in navigator){try{navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(_){}}</script><div id="game-version" style="position:fixed;bottom:5px;right:9px;color:#525e83;font:700 10px system-ui;letter-spacing:1px;z-index:120;pointer-events:none;text-shadow:0 1px 2px #000">ANNEXE · V58.29</div></body></html>
+</script><script>if("serviceWorker" in navigator){try{navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(_){}}</script><div id="game-version" style="position:fixed;bottom:5px;right:9px;color:#525e83;font:700 10px system-ui;letter-spacing:1px;z-index:120;pointer-events:none;text-shadow:0 1px 2px #000">ANNEXE · V58.30</div></body></html>
